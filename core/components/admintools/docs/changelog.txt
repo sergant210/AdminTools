@@ -2,6 +2,7 @@
 ==============
 - Added missing template resources lexicon keys in en/de [#20].
 - Fixed PHP 8 compatibility when checking blocked user profile on web pages [#28].
+- Fixed element tree node icons reset by AdminTools custom getnodes processor [#27].
 
 1.15.2-pl
 ==============
