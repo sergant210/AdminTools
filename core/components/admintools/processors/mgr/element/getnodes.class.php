@@ -164,11 +164,13 @@ class modElementGetNodesProcessor extends modProcessor {
             if ($this->getProperty('currentElement') === $element['id'] && $this->getProperty('currentAction') === $this->actionMap[$type]) {
                 $active = true;
             }
-            $favIcon = $this->modx->getOption('admintools_favorites_icon',null,'');
-            if (in_array($element['id'],$_SESSION['admintools']['favoriteElements']['elements'][$type.'s']) && $favIcon) {
-                $icon =  $favIcon;
+            $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
+            if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$type . 's']) && $favIcon) {
+                $icon = $favIcon;
             } else {
-                $icon = ($element['icon'] ? $element['icon'] : ($element['static'] ? 'icon-file-text-o' : 'icon-file-o'));
+                $icon = $element['icon']
+                    ? 'icon ' . $element['icon']
+                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($type));
             }
 
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
@@ -668,11 +670,13 @@ class modElementGetNodesProcessor extends modProcessor {
             if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[0]]) {
                 $active = true;
             }
-            $favIcon = $this->modx->getOption('admintools_favorites_icon',null,'');
-            if (in_array($element['id'],$_SESSION['admintools']['favoriteElements']['elements'][$map[0].'s']) && $favIcon) {
-                $icon =  $favIcon;
+            $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
+            if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$map[0] . 's']) && $favIcon) {
+                $icon = $favIcon;
             } else {
-                $icon = ($element['icon'] ? $element['icon'] : ($element['static'] ? 'icon-file-text-o' : 'icon-file-o'));
+                $icon = $element['icon']
+                    ? 'icon ' . $element['icon']
+                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
             }
 
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
@@ -765,6 +769,15 @@ class modElementGetNodesProcessor extends modProcessor {
             if ($elementClassKey === 'modPlugin' && $element['disabled']) {
                 $class[] = 'element-node-disabled';
             }
+            $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
+            if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$elementIdentifier . 's']) && $favIcon) {
+                $icon = $favIcon;
+            } else {
+                $icon = $element['icon']
+                    ? 'icon ' . $element['icon']
+                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
+            }
+
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
             $nodes[] = [
                 'text' => strip_tags($name) . $idNote,
@@ -774,7 +787,7 @@ class modElementGetNodesProcessor extends modProcessor {
                 'leaf' => true,
                 'name' => $name,
                 'cls' => implode(' ', $class),
-                'iconCls' => 'icon ' . $this->getNodeIcon($elementIdentifier),
+                'iconCls' => $icon,
                 'page' => '?a=' . $this->actionMap[$elementIdentifier] . '&id=' . $element['id'],
                 'type' => $elementIdentifier,
                 'elementType' => $elementType,
@@ -939,11 +952,13 @@ class modElementGetNodesProcessor extends modProcessor {
             if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[1]]) {
                 $active = true;
             }
-            $favIcon = $this->modx->getOption('admintools_favorites_icon',null,'');
-            if (in_array($element['id'],$_SESSION['admintools']['favoriteElements']['elements'][$map[1].'s']) && $favIcon) {
-                $icon =  $favIcon;
+            $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
+            if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$map[1] . 's']) && $favIcon) {
+                $icon = $favIcon;
             } else {
-                $icon = ($element['icon'] ? $element['icon'] : ($element['static'] ? 'icon-file-text-o' : 'icon-file-o'));
+                $icon = $element['icon']
+                    ? 'icon ' . $element['icon']
+                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($map[1]));
             }
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
             $nodes[] = [
