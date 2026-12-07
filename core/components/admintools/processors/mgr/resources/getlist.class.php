@@ -13,6 +13,11 @@ class templatesResourcesGetListProcessor extends \AdminTools\Compat\modObjectGet
     /**
      * @return mixed
      */
+    public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
+        return parent::initialize();
+    }
+
     public function prepareQueryBeforeCount($c) {
         $tid = $this->getProperty('tid');
         if ($tid) {

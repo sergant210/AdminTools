@@ -53,7 +53,7 @@ class PrincipalsGetListProcessor extends \AdminTools\Compat\modProcessor {
 
         $list = $this->initList($query);
         // Get groups
-        $q = $this->modx->newQuery('modUserGroup');
+        $q = admintools_query($this->modx, 'modUserGroup');
         $q->select('id, name');
         if ($query) {
             $q->where(array(
@@ -76,8 +76,8 @@ class PrincipalsGetListProcessor extends \AdminTools\Compat\modProcessor {
             $list = array_merge($list, $_list);
         }
         // Get users
-        $q = $this->modx->newQuery('modUser');
-        $q->innerJoin('modUserProfile', 'Profile');
+        $q = admintools_query($this->modx, 'modUser');
+        $q->innerJoin(admintools_class('modUserProfile'), 'Profile');
         $q->select('modUser.id, Profile.fullname');
         $q->where(array(
             'Profile.blocked' => 0,

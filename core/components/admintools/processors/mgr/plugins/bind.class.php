@@ -13,6 +13,11 @@ class adminToolsEventPluginBindProcessor extends \AdminTools\Compat\modObjectPro
 	/**
 	 * @return array|string
 	 */
+    public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
+        return parent::initialize();
+    }
+
 	public function process() {
 		$id = (int) $this->getProperty('pluginid');
 		$event = $this->getProperty('event');

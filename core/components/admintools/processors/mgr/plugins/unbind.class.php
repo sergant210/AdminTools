@@ -13,6 +13,11 @@ class adminToolsEventPluginRemoveProcessor extends \AdminTools\Compat\modObjectP
 	/**
 	 * @return array|string
 	 */
+    public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
+        return parent::initialize();
+    }
+
 	public function process() {
 		$id = (int) $this->getProperty('id');
 		$event = $this->getProperty('event');

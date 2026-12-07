@@ -16,6 +16,7 @@ class eventPluginsGetListProcessor extends \AdminTools\Compat\modObjectProcessor
      * @return boolean
      */
     public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
 
         $this->setDefaultProperties(array(
             'start' => 0,
@@ -31,9 +32,9 @@ class eventPluginsGetListProcessor extends \AdminTools\Compat\modObjectProcessor
      * @return mixed
      */
     public function process() {
-        $c = $this->modx->newQuery($this->classKey);
-        $c->innerJoin('modPlugin','Plugin');
-        $c->leftJoin('modCategory','Category', 'Category.id = Plugin.category');
+        $c = admintools_query($this->modx, 'modPluginEvent');
+        $c->innerJoin(admintools_class('modPlugin'),'Plugin');
+        $c->leftJoin(admintools_class('modCategory'),'Category', 'Category.id = Plugin.category');
         $c->select('Plugin.id,Plugin.name,Plugin.disabled,Plugin.description,modPluginEvent.event,modPluginEvent.priority,Category.category as catName');
         $c->where('1=1');
         $event = trim($this->getProperty('event'));

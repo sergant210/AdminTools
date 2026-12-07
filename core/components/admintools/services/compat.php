@@ -43,3 +43,88 @@ if (!defined('ADMINTTOOLS_COMPAT_LOADED')) {
         }
     }
 }
+
+if (!function_exists('admintools_modx3')) {
+    function admintools_modx3()
+    {
+        return class_exists('MODX\\Revolution\\modX');
+    }
+}
+
+if (!function_exists('admintools_class')) {
+    /**
+     * Resolve MODX core class name for MODX 2/3.
+     *
+     * @param string $class
+     * @return string
+     */
+    function admintools_class($class)
+    {
+        static $map = array(
+            'modUser' => 'MODX\\Revolution\\modUser',
+            'modUserProfile' => 'MODX\\Revolution\\modUserProfile',
+            'modUserGroup' => 'MODX\\Revolution\\modUserGroup',
+            'modUserGroupMember' => 'MODX\\Revolution\\modUserGroupMember',
+            'modUserGroupRole' => 'MODX\\Revolution\\modUserGroupRole',
+            'modUserMessage' => 'MODX\\Revolution\\modUserMessage',
+            'modUserSetting' => 'MODX\\Revolution\\modUserSetting',
+            'modResource' => 'MODX\\Revolution\\modResource',
+            'modTemplate' => 'MODX\\Revolution\\modTemplate',
+            'modTemplateVar' => 'MODX\\Revolution\\modTemplateVar',
+            'modChunk' => 'MODX\\Revolution\\modChunk',
+            'modSnippet' => 'MODX\\Revolution\\modSnippet',
+            'modPlugin' => 'MODX\\Revolution\\modPlugin',
+            'modCategory' => 'MODX\\Revolution\\modCategory',
+            'modContext' => 'MODX\\Revolution\\modContext',
+            'modManagerLog' => 'MODX\\Revolution\\modManagerLog',
+            'modEvent' => 'MODX\\Revolution\\modEvent',
+            'modPluginEvent' => 'MODX\\Revolution\\modPluginEvent',
+            'modElementPropertySet' => 'MODX\\Revolution\\modElementPropertySet',
+            'modPropertySet' => 'MODX\\Revolution\\modPropertySet',
+            'modSystemSetting' => 'MODX\\Revolution\\modSystemSetting',
+            'modNamespace' => 'MODX\\Revolution\\modNamespace',
+        );
+        if (!admintools_modx3()) {
+            return $class;
+        }
+        return isset($map[$class]) ? $map[$class] : $class;
+    }
+}
+
+if (!function_exists('admintools_class_keys')) {
+    /**
+     * Return class key candidates for MODX 2/3 comparisons.
+     *
+     * @param string $class
+     * @return array
+     */
+    function admintools_class_keys($class)
+    {
+        $resolved = admintools_class($class);
+        return array_values(array_unique(array($class, $resolved)));
+    }
+}
+
+if (!function_exists('admintools_query')) {
+    /**
+     * Create xPDO query with stable short alias for MODX 2/3.
+     *
+     * @param object $modx
+     * @param string $class
+     * @param mixed $criteria
+     * @return object
+     */
+    function admintools_query($modx, $class, $criteria = null)
+    {
+        $resolved = admintools_class($class);
+        $query = $modx->newQuery($resolved, $criteria);
+        if ($query && $resolved !== $class) {
+            if (method_exists($query, 'setClassAlias')) {
+                $query->setClassAlias($class);
+            } elseif (property_exists($query, 'alias')) {
+                $query->alias = $class;
+            }
+        }
+        return $query;
+    }
+}

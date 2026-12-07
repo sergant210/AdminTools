@@ -14,7 +14,7 @@ class NotesGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor
      * @return mixed
      */
     public function prepareQueryBeforeCount($c) {
-        $c->leftJoin('modUser','UserCreate');
+        $c->leftJoin(admintools_class('modUser'),'UserCreate');
         $c->select('adminNotes.*, UserCreate.username');
         $where = '(adminNotes.private = 0 OR adminNotes.private = 1 AND adminNotes.createdby = '.$this->modx->user->get('id').')';
         $query = trim($this->getProperty('searchQuery'));

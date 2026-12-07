@@ -15,6 +15,11 @@ class adminToolsPluginGetListProcessor extends \AdminTools\Compat\modObjectGetLi
      *
      * @return xPDOQuery
      */
+    public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
+        return parent::initialize();
+    }
+
     public function prepareQueryBeforeCount($c) {
         $query = trim($this->getProperty('query'));
         if ($query) {

@@ -16,8 +16,8 @@ class ResourcePermissionsGetListProcessor extends \AdminTools\Compat\modObjectGe
     public function prepareQueryBeforeCount($c) {
         $rid = trim($this->getProperty('resource'));
         $c->setClassAlias('Permissions');
-        $c->leftJoin('modUserProfile','User', 'Permissions.principal = User.internalKey AND Permissions.principal_type = "usr"');
-        $c->leftJoin('modUserGroup','Group', 'Permissions.principal = Group.id AND Permissions.principal_type = "grp"');
+        $c->leftJoin(admintools_class('modUserProfile'),'User', 'Permissions.principal = User.internalKey AND Permissions.principal_type = "usr"');
+        $c->leftJoin(admintools_class('modUserGroup'),'Group', 'Permissions.principal = Group.id AND Permissions.principal_type = "grp"');
         $c->select('Permissions.*, User.fullname, Group.name as groupname');
         $c->where(array(
             'Permissions.rid' => $rid,

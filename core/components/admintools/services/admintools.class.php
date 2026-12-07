@@ -185,7 +185,7 @@ class AdminTools
                     }
                     // Messages
                     $messageNumber = $this->modx->getOption('admintools_messages', null, true)
-                        ? $this->modx->getCount('modUserMessage', ['recipient' => $this->modx->user->id, 'read' => 0])
+                        ? $this->modx->getCount(admintools_class('modUserMessage'), ['recipient' => $this->modx->user->id, 'read' => 0])
                         : -1;
                     // Lock
                     $_SESSION['admintools']['locked'] = isset($_SESSION['admintools']['locked']) ? $_SESSION['admintools']['locked'] : false;
@@ -351,9 +351,9 @@ class AdminTools
     {
         $this->loginDataValidate($data);
 
-        $c = $this->modx->newQuery('modUser');
+        $c = admintools_query($this->modx, 'modUser');
         $c->select(['modUser.*', 'Profile.email', 'Profile.fullname']);
-        $c->innerJoin('modUserProfile', 'Profile');
+        $c->innerJoin(admintools_class('modUserProfile'), 'Profile');
         $c->where([
             'modUser.username' => $data['userdata'],
             'OR:Profile.email:=' => $data['userdata'],
@@ -364,7 +364,7 @@ class AdminTools
         ]);
         $message = '';
         /** @var modUser $user */
-        $user = $this->modx->getObject('modUser', $c);
+        $user = $this->modx->getObject(admintools_class('modUser'), $c);
         if ($user) {
             $this->modx->user = $user;
             if (!$this->modx->hasPermission('frames')) {
@@ -500,7 +500,7 @@ class AdminTools
     {
         $error_message = '';
         /** @var modUser $user */
-        if ($user = $this->modx->getObject('modUser', ['id' => $uid])) {
+        if ($user = $this->modx->getObject(admintools_class('modUser'), ['id' => $uid])) {
             $data['username'] = $user->get('username');
             $data['password'] = 'password';
             $data['login_context'] = 'mgr';
@@ -509,7 +509,7 @@ class AdminTools
         } else {
             return 'Error when try to login.';
         }
-        $query = $this->modx->newQuery('modPlugin', [
+        $query = admintools_query($this->modx, 'modPlugin', [
             'name' => 'AdminTools',
         ]);
         $query->select('id');
@@ -547,8 +547,8 @@ class AdminTools
         $userId = $this->modx->user->get('id');
         $q = $this->modx->newQuery('adminToolsPermissions');
         $q->setClassAlias('Permissions');
-//        $q->leftJoin('modUserProfile','User', 'Permissions.principal = User.internalKey AND Permissions.principal_type = "usr"');
-        $q->leftJoin('modUserGroup', 'Group', 'Permissions.principal = Group.id AND Permissions.principal_type = "grp"');
+//        $q->leftJoin(admintools_class('modUserProfile'),'User', 'Permissions.principal = User.internalKey AND Permissions.principal_type = "usr"');
+        $q->leftJoin(admintools_class('modUserGroup'), 'Group', 'Permissions.principal = Group.id AND Permissions.principal_type = "grp"');
         $q->select('Permissions.*, Group.name as groupname');
         $q->where([
             'Permissions.rid' => $rid,

@@ -96,14 +96,14 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         if (count($_SESSION['admintools']['favoriteElements']['elements'][$type.'s']) === 0 ) {
             return $nodes;
         }
-        $c = $this->modx->newQuery($elementClassKey);
+        $c = admintools_query($this->modx, $elementClassKey);
         $c->where([
             'id:IN' => $_SESSION['admintools']['favoriteElements']['elements'][$type . 's'],
         ]);
         $c->sortby($elementClassKey === 'modTemplate' ? 'templatename' : 'name','ASC');
 
         if ($this->checkPermission) {
-            $elements = $this->modx->getCollection($elementClassKey, $c);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             /* do permission checks */
             $canNewCategory = $this->modx->hasPermission('new_category');
             $canEditElement = $this->modx->hasPermission('edit_' . $type);
@@ -111,7 +111,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewElement = $this->modx->hasPermission('new_' . $type);
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns($elementClassKey));
+            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
             $c->prepare();
             $c->stmt->execute();
             $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -430,26 +430,26 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
     public function getCategoryNodes(array $map) {
         if (!empty($map[1])) {
             /* if grabbing subcategories */
-            $c = $this->modx->newQuery('modCategory');
+            $c = admintools_query($this->modx, 'modCategory');
             $c->where([
                 'parent' => $map[1],
             ]);
-            $c->sortby($this->modx->getSelectColumns('modCategory', 'modCategory', '', ['category']), 'ASC');
+            $c->sortby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory', '', ['category']), 'ASC');
         } else {
             /* if trying to grab all root categories */
-            $c = $this->modx->newQuery('modCategory');
+            $c = admintools_query($this->modx, 'modCategory');
             $c->where([
                 'parent' => 0,
             ]);
-            $c->sortby($this->modx->getSelectColumns('modCategory', 'modCategory', '', ['category']), 'ASC');
+            $c->sortby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory', '', ['category']), 'ASC');
         }
 
-        $c->select($this->modx->getSelectColumns('modCategory', 'modCategory'));
+        $c->select($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
         $c->select([
-            'COUNT(' . $this->modx->getSelectColumns('modCategory', 'Children', '', ['id']) . ') AS childrenCount',
+            'COUNT(' . $this->modx->getSelectColumns(admintools_class('modCategory'), 'Children', '', ['id']) . ') AS childrenCount',
         ]);
-        $c->leftJoin('modCategory', 'Children');
-        $c->groupby($this->modx->getSelectColumns('modCategory', 'modCategory'));
+        $c->leftJoin(admintools_class('modCategory'), 'Children');
+        $c->groupby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
 
         /* set permissions as css classes */
         $class = ['folder'];
@@ -477,7 +477,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         /* get and loop through categories */
         $nodes = [];
         if ($this->checkPermission) {
-            $categories = $this->modx->getCollection('modCategory',$c);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'),$c);
         } else {
             $c->prepare();
             $c->stmt->execute();
@@ -524,20 +524,20 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         $elementClassKey = $this->typeMap[$elementIdentifier];
 
         /* first handle subcategories */
-        $c = $this->modx->newQuery('modCategory');
-        $c->select($this->modx->getSelectColumns('modCategory', 'modCategory'));
+        $c = admintools_query($this->modx, 'modCategory');
+        $c->select($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
         $c->select('COUNT(DISTINCT ' . $elementClassKey . '.id) AS elementCount');
-        $c->select('COUNT(DISTINCT ' . $this->modx->getSelectColumns('modCategory', 'Children', '', ['id']) . ') AS childrenCount');
-        $c->leftJoin($elementClassKey, $elementClassKey, $elementClassKey . '.category = modCategory.id');
-        $c->leftJoin('modCategory', 'Children');
+        $c->select('COUNT(DISTINCT ' . $this->modx->getSelectColumns(admintools_class('modCategory'), 'Children', '', ['id']) . ') AS childrenCount');
+        $c->leftJoin(admintools_class($elementClassKey), $elementClassKey, $elementClassKey . '.category = modCategory.id');
+        $c->leftJoin(admintools_class('modCategory'), 'Children');
         $c->where([
             'parent' => $categoryId,
         ]);
-        $c->groupby($this->modx->getSelectColumns('modCategory', 'modCategory'));
-        $c->sortby($this->modx->getSelectColumns('modCategory', 'modCategory', '', ['category']), 'ASC');
+        $c->groupby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
+        $c->sortby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory', '', ['category']), 'ASC');
 
         if ($this->checkPermission) {
-            $categories = $this->modx->getCollection('modCategory',$c);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'),$c);
         } else {
             $c->prepare();
             $c->stmt->execute();
@@ -603,14 +603,14 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         }
 
         /* all elements in category */
-        $c = $this->modx->newQuery($elementClassKey);
+        $c = admintools_query($this->modx, $elementClassKey);
         $c->where([
             'category' => $categoryId,
         ]);
         $c->sortby($elementIdentifier === 'template' ? 'templatename' : 'name','ASC');
 
         if ($this->checkPermission) {
-            $elements = $this->modx->getCollection($elementClassKey,$c);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             /* do permission checks */
             $canNewElement = $this->modx->hasPermission('new_'.$elementIdentifier);
             $canEditElement = $this->modx->hasPermission('edit_'.$elementIdentifier);
@@ -618,7 +618,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewCategory = $this->modx->hasPermission('new_category');
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns($elementClassKey));
+            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
             $c->prepare();
             $c->stmt->execute();
             $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -720,13 +720,13 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         $elementClassKey = $this->typeMap[$elementIdentifier];
 
         /* all elements in category */
-        $c = $this->modx->newQuery($elementClassKey);
+        $c = admintools_query($this->modx, $elementClassKey);
         $c->where([
             'category' => $categoryId,
         ]);
         $c->sortby($elementIdentifier === 'template' ? 'templatename' : 'name','ASC');
         if ($this->checkPermission) {
-            $elements = $this->modx->getCollection($elementClassKey, $c);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             /* do permission checks */
             $canNewElement = $this->modx->hasPermission('new_' . $elementIdentifier);
             $canEditElement = $this->modx->hasPermission('edit_' . $elementIdentifier);
@@ -734,7 +734,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewCategory = $this->modx->hasPermission('new_category');
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns($elementClassKey));
+            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
             $c->prepare();
             $c->stmt->execute();
             $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -807,22 +807,22 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         $elementClassKey = $this->typeMap[$map[1]];
 
         /* get elements in this type */
-        $c = $this->modx->newQuery('modCategory');
-        $c->select($this->modx->getSelectColumns('modCategory','modCategory'));
+        $c = admintools_query($this->modx, 'modCategory');
+        $c->select($this->modx->getSelectColumns(admintools_class('modCategory'),'modCategory'));
         $c->select('
-            COUNT(DISTINCT ' . $this->modx->getSelectColumns($elementClassKey, $elementClassKey, '', ['id']) . ') AS elementCount,
-            COUNT(DISTINCT ' . $this->modx->getSelectColumns('modCategory', 'Children', '', ['id']) . ') AS childrenCount
+            COUNT(DISTINCT ' . $this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey, '', ['id']) . ') AS elementCount,
+            COUNT(DISTINCT ' . $this->modx->getSelectColumns(admintools_class('modCategory'), 'Children', '', ['id']) . ') AS childrenCount
         ');
-        $c->leftJoin($elementClassKey, $elementClassKey,
-            $this->modx->getSelectColumns($elementClassKey, $elementClassKey, '', ['category']) . ' = ' . $this->modx->getSelectColumns('modCategory', 'modCategory', '', ['id']));
-        $c->leftJoin('modCategory', 'Children');
+        $c->leftJoin(admintools_class($elementClassKey), $elementClassKey,
+            $this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey, '', ['category']) . ' = ' . $this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory', '', ['id']));
+        $c->leftJoin(admintools_class('modCategory'), 'Children');
         $c->where([
             'modCategory.parent' => 0,
         ]);
-        $c->sortby($this->modx->getSelectColumns('modCategory', 'modCategory', '', ['category']), 'ASC');
-        $c->groupby($this->modx->getSelectColumns('modCategory', 'modCategory'));
+        $c->sortby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory', '', ['category']), 'ASC');
+        $c->groupby($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
         if ($this->checkPermission) {
-            $categories = $this->modx->getCollection('modCategory', $c);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'), $c);
         } else {
             $c->prepare();
             $c->stmt->execute();
@@ -888,14 +888,14 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         }
 
         /* now add elements in this type without a category */
-        $c = $this->modx->newQuery($elementClassKey);
+        $c = admintools_query($this->modx, $elementClassKey);
         $c->where([
             'category' => 0,
         ]);
         $c->sortby($elementClassKey === 'modTemplate' ? 'templatename' : 'name', 'ASC');
 
         if ($this->checkPermission) {
-            $elements = $this->modx->getCollection($elementClassKey, $c);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             /* do permission checks */
             $canNewCategory = $this->modx->hasPermission('new_category');
             $canEditElement = $this->modx->hasPermission('edit_' . $map[1]);
@@ -903,7 +903,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewElement = $this->modx->hasPermission('new_' . $map[1]);
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns($elementClassKey));
+            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
             $c->prepare();
             $c->stmt->execute();
             $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -987,22 +987,22 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
     protected function subCategoriesHaveElements($categoryId, $elementClassKey) {
         $return = false;
 
-        $categories = $this->modx->getCollection('modCategory', [
+        $categories = $this->modx->getCollection(admintools_class('modCategory'), [
             'parent' => $categoryId
         ]);
 
         foreach ($categories as $category) {
-            $c = $this->modx->newQuery('modCategory');
-            $c->select($this->modx->getSelectColumns('modCategory', 'modCategory'));
+            $c = admintools_query($this->modx, 'modCategory');
+            $c->select($this->modx->getSelectColumns(admintools_class('modCategory'), 'modCategory'));
             $c->select('COUNT(DISTINCT ' . $elementClassKey . '.id) AS elementCount');
-            $c->select('COUNT(DISTINCT ' . $this->modx->getSelectColumns('modCategory', 'Children', '', ['id']) . ') AS childrenCount');
-            $c->leftJoin($elementClassKey, $elementClassKey, $elementClassKey . '.category = modCategory.id');
-            $c->leftJoin('modCategory', 'Children');
+            $c->select('COUNT(DISTINCT ' . $this->modx->getSelectColumns(admintools_class('modCategory'), 'Children', '', ['id']) . ') AS childrenCount');
+            $c->leftJoin(admintools_class($elementClassKey), $elementClassKey, $elementClassKey . '.category = modCategory.id');
+            $c->leftJoin(admintools_class('modCategory'), 'Children');
             $c->where([
                 'id' => $category->get('id'),
             ]);
-            $c->groupby($this->modx->getSelectColumns('modCategory','modCategory'));
-            $subCategory = $this->modx->getObject('modCategory', $c);
+            $c->groupby($this->modx->getSelectColumns(admintools_class('modCategory'),'modCategory'));
+            $subCategory = $this->modx->getObject(admintools_class('modCategory'), $c);
 
             if ($subCategory->get('elementCount') > 0) {
                 $return = true;
