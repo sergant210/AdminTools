@@ -1,32 +1,34 @@
 <?php
 
 if (!defined('MODX_BASE_PATH')) {
-	require 'build.config.php';
+    require 'build.config.php';
 }
 
 /* define sources */
 $root = dirname(dirname(__FILE__)) . '/';
 $sources = array(
-	'root' => $root,
-	'build' => $root . '_build/',
-	'source_core' => $root . 'core/components/' . PKG_NAME_LOWER,
-	'model' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/',
-	'schema' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/schema/',
-	'xml' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/schema/' . PKG_NAME_LOWER . '.mysql.schema.xml',
+    'root' => $root,
+    'build' => $root . '_build/',
+    'source_core' => $root . 'core/components/' . PKG_NAME_LOWER,
+    'model' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/',
+    'schema' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/schema/',
+    'xml' => $root . 'core/components/' . PKG_NAME_LOWER . '/model/schema/' . PKG_NAME_LOWER . '.mysql.schema.xml',
 );
 unset($root);
 
-require MODX_CORE_PATH . 'model/modx/modx.class.php';
+$build = require $sources['build'] . 'includes/bootstrap.php';
+/** @var object $modx */
+$modx = $build['modx'];
+$modxMajor = (int)$build['major'];
+
 require $sources['build'] . '/includes/functions.php';
 
-$modx = new modX();
-$modx->initialize('mgr');
-$modx->getService('error', 'error.modError');
-$modx->setLogLevel(modX::LOG_LEVEL_INFO);
-$modx->setLogTarget('ECHO');
-$modx->loadClass('transport.modPackageBuilder', '', false, true);
-if (!XPDO_CLI_MODE) {
-	echo '<pre>';
+if ($modxMajor < 3) {
+    $modx->loadClass('transport.modPackageBuilder', '', false, true);
+}
+
+if (!defined('XPDO_CLI_MODE') || !XPDO_CLI_MODE) {
+    echo '<pre>';
 }
 
 /** @var xPDOManager $manager */
@@ -41,6 +43,6 @@ rrmdir($sources['model'] . PKG_NAME_LOWER . '/mysql');
 $generator->parseSchema($sources['xml'], $sources['model']);
 
 $modx->log(modX::LOG_LEVEL_INFO, 'Model generated.');
-if (!XPDO_CLI_MODE) {
-	echo '</pre>';
+if (!defined('XPDO_CLI_MODE') || !XPDO_CLI_MODE) {
+    echo '</pre>';
 }

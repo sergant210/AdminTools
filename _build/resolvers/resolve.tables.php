@@ -4,15 +4,17 @@ if ($object->xpdo) {
     /** @var modX $modx */
     $modx =& $object->xpdo;
 
-    switch ($options[xPDOTransport::PACKAGE_ACTION]) {
-        case xPDOTransport::ACTION_INSTALL:
-        case xPDOTransport::ACTION_UPGRADE:
+    $xPDOTransport = class_exists('xPDOTransport') ? 'xPDOTransport' : '\\xPDO\\Transport\\xPDOTransport';
+
+    switch ($options[$xPDOTransport::PACKAGE_ACTION]) {
+        case $xPDOTransport::ACTION_INSTALL:
+        case $xPDOTransport::ACTION_UPGRADE:
             $modelPath = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'model/';
             $modx->addPackage('admintools', $modelPath);
 
             $manager = $modx->getManager();
             $objects = array();
-            $schemaFile = MODX_CORE_PATH . 'components/admintools/model/schema/admintools.mysql.schema.xml';
+            $schemaFile = $modelPath . 'schema/admintools.mysql.schema.xml';
             if (is_file($schemaFile)) {
                 $schema = new SimpleXMLElement($schemaFile, 0, true);
                 if (isset($schema->object)) {
@@ -76,7 +78,7 @@ if ($object->xpdo) {
             }
             break;
 
-        case xPDOTransport::ACTION_UNINSTALL:
+        case $xPDOTransport::ACTION_UNINSTALL:
             break;
     }
 }

@@ -76,6 +76,7 @@ $rules = [
         'scan' => ['core', '_build'],
         'exclude' => [
             'core/components/admintools/services/atcachemanager.class.php', // compat layer fallback (issue #39)
+            '_build/includes/bootstrap.php', // build compat bootstrap (issue #41)
         ],
     ],
     [
@@ -86,6 +87,7 @@ $rules = [
         'scan' => ['core', '_build'],
         'exclude' => [
             'core/components/admintools/services/atcachemanager.class.php', // compat layer (issue #39)
+            '_build/includes/bootstrap.php', // build compat bootstrap (issue #41)
         ],
     ],
     [
