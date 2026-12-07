@@ -60,7 +60,7 @@ AdminTools.showNotes = function() {
 								}, this, {buffer: 500});
 							},
 							sync: function (sender, html) {
-								var e = Ext.EventObject;
+								let e = Ext.EventObject;
 								if (e.button > 0) {
 									if (!AdminTools.currentNote.isDirty) AdminTools.currentNote.setDirty();
 								}
@@ -88,7 +88,7 @@ AdminTools.showNotes = function() {
 							success: {
 								fn: function (r) {
 									AdminTools.currentNote.sync().clearDirty(true);
-									var row = Ext.getCmp('admintools-notes-grid').store.getById(AdminTools.currentNote.id);
+									let row = Ext.getCmp('admintools-notes-grid').store.getById(AdminTools.currentNote.id);
 									row.set('text', AdminTools.readPanel.getEditor().getValue());
 									row.commit();
 								}, scope: this
@@ -168,7 +168,7 @@ AdminTools.grid.Notes = function (config) {
 					Ext.getCmp('admintools-notes-grid').selModel.selectRow(AdminTools.currentNote.rowIndex);
 					return false;
 				}
-				var row = grid.store.getAt(rowIndex),
+				let row = grid.store.getAt(rowIndex),
 					editor = AdminTools.readPanel.getEditor();
 				AdminTools.currentNote.set({title: row.data.title, text: row.data.text, id: row.data.id, rowIndex: rowIndex, user: row.data.createdby});
 				editor.setValue(row.data.text);
@@ -185,7 +185,7 @@ AdminTools.grid.Notes = function (config) {
 			showPreview: true,
 			scrollOffset: 0,
 			getRowClass: function (rec, ri, p) {
-				return !rec.data.private
+				return rec.data.private
 					? 'admintools-private-note'
 					: '';
 			}
@@ -216,15 +216,15 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 	windows: {},
 
 	getMenu: function (grid, rowIndex) {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 
-		var row = grid.getStore().getAt(rowIndex);
-		var menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
+		let row = grid.getStore().getAt(rowIndex);
+		let menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
 
 		this.addContextMenuItem(menu);
 	},
 	createNote: function (btn, e) {
-		var w = MODx.load({
+		let w = MODx.load({
 			xtype: 'admintools-note-create-window',
 			id: Ext.id(),
 			record: {editedby: '', editedon: ''},
@@ -258,7 +258,7 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 		else if (!this.menu.record) {
 			return false;
 		}
-		var id = this.menu.record.id,
+		let id = this.menu.record.id,
 			editor = AdminTools.readPanel.getEditor();
 		//TODO: Отражать в заголовке окна title заметки
 		AdminTools.currentNote.set({title: this.menu.record.title, text: this.menu.record.text, id: id, user: this.menu.record.createdby});
@@ -274,7 +274,7 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 			listeners: {
 				success: {
 					fn: function (r) {
-						var w = MODx.load({
+						let w = MODx.load({
 							xtype: 'admintools-note-update-window',
 							id: Ext.id(),
 							record: r.object,
@@ -282,12 +282,12 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 								success: {
 									fn: function (r) {
 										//this.refresh();
-										var note = r.a.result.object;
+										let note = r.a.result.object;
 										if (AdminTools.currentNote.id && AdminTools.currentNote.id == note.id) {
 											AdminTools.readPanel.getEditor().setValue(note.text);
 											AdminTools.currentNote.sync();
 										}
-										var row = Ext.getCmp('admintools-notes-grid').store.getById(note.id);
+										let row = Ext.getCmp('admintools-notes-grid').store.getById(note.id);
 										row.set('text', note.text);
 										if (note.url == 'http://') note.url = '';
 										if (note.url) {
@@ -319,7 +319,7 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 		});
 	},
 	removeNote: function (act, btn, e) {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 		if (!ids.length) {
 			return false;
 		}
@@ -367,7 +367,7 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 		});
 	},
 	upload:function(){
-		var input = document.getElementById('admintool_upload_notes');
+		let input = document.getElementById('admintool_upload_notes');
 		if (!input) {
 			input = document.createElement('input');
 			input.type = 'file';
@@ -379,11 +379,11 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 		input.click();
 	},
 	handleFile: function(e) {
-		var grid = this;
-		var file = e.target.files[0];
-		var reader = new FileReader();
+		let grid = this;
+		let file = e.target.files[0];
+		let reader = new FileReader();
 		reader.onload = function(e) {
-			var content = e.target.result;
+			let content = e.target.result;
 			MODx.Ajax.request({
 				url: adminToolsSettings.config.connector_url,
 				params: {
@@ -540,13 +540,13 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 	},
 
 	onClick: function (e) {
-		var elem = e.getTarget();
+		let elem = e.getTarget();
 		if (elem.nodeName == 'BUTTON') {
-			var row = this.getSelectionModel().getSelected();
+			let row = this.getSelectionModel().getSelected();
 			if (typeof(row) != 'undefined') {
-				var action = elem.getAttribute('action');
+				let action = elem.getAttribute('action');
 				if (action == 'showMenu') {
-					var ri = this.getStore().find('id', row.id);
+					let ri = this.getStore().find('id', row.id);
 					return this._showMenu(this, ri, e);
 				}
 				else if (typeof this[action] === 'function') {
@@ -559,10 +559,10 @@ Ext.extend(AdminTools.grid.Notes, MODx.grid.Grid, {
 	},
 
 	_getSelectedIds: function () {
-		var ids = [];
-		var selected = this.getSelectionModel().getSelections();
+		let ids = [];
+		let selected = this.getSelectionModel().getSelections();
 
-		for (var i in selected) {
+		for (let i in selected) {
 			if (!selected.hasOwnProperty(i)) {
 				continue;
 			}
@@ -730,7 +730,7 @@ Ext.onReady(function() {
 			return this;
 		},
 		reset: function () {
-			var editor = AdminTools.readPanel.getEditor();
+			let editor = AdminTools.readPanel.getEditor();
 			editor.setValue('');
 			editor.setReadOnly(true);
 			this.id = 0;
@@ -753,7 +753,7 @@ Ext.onReady(function() {
 			return this.editor;
 		}
 		/*collapse: function () {
-			var panel = Ext.getCmp('admintools-notes-panel2'),
+			let panel = Ext.getCmp('admintools-notes-panel2'),
 				that = this;
 
 			if (panel.collapsed) {
@@ -774,10 +774,13 @@ Ext.onReady(function() {
 		}*/
 	};
 
-	var userMenuList = document.querySelector('#limenu-user ul.modx-subnav');
-	var newLi = document.createElement('li');
-	newLi.id = 'admintools-notes';
-	newLi.innerHTML = '<a href="javascript:AdminTools.showNotes()">' + _('admintools_notes') + ' <span class="description">' + _('admintools_notes_desc') + '</span></a>';
+	let userMenuList = document.querySelector('#limenu-user ul.modx-subnav')
+		|| document.querySelector('#modx-user-menu');
+	if (userMenuList) {
+		let newLi = document.createElement('li');
+		newLi.id = 'admintools-notes';
+		newLi.innerHTML = '<a href="javascript:AdminTools.showNotes()">' + _('admintools_notes') + ' <span class="description">' + _('admintools_notes_desc') + '</span></a>';
 
-	userMenuList.insertBefore(newLi, userMenuList.lastChild);
+		userMenuList.insertBefore(newLi, userMenuList.lastChild);
+	}
 });

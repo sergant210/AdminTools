@@ -227,6 +227,7 @@ a.x-menu-item .x-menu-item-text .icon {
 /****************** Notes ***********************/
 .x-layout-split {background-color: #EBEBEB;}
 #admintools-notes-panel2-xcollapsed {display: none !important;}
+.admintools-private-note td {font-style: italic; opacity: .8;}
 /*************** Permissions *******************/
 .permissions-panel-desc {margin: 15px;}
 .at-principal-group {font-weight: bold;}

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Fixed dead Manager UI handlers: removed broken element log remove action, fixed template resources toolbar handler, corrected private-note styling and null-guarded notes menu injection [#63].
+
 ## [1.16.0-pl]
 
 ### Added

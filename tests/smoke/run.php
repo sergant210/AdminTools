@@ -586,6 +586,50 @@ if (isset($modx) && is_object($modx)) {
             ok("In-process processor {$action} runs without fatal/class-alias error", $isResp && count($badLog) === 0, 'response=' . ($isResp ? ($resp->isError() ? 'error' : 'ok') : 'none') . ' log=' . implode(' | ', array_slice($badLog, 0, 2)));
         }
 
+        // Manager UI smoke (issue #63): pages/assets load without fatal markers.
+        $managerBase = rtrim($managerUrl, '/');
+        $assets = [
+            '/assets/components/admintools/js/mgr/elementlog.js',
+            '/assets/components/admintools/js/mgr/templates.js',
+            '/assets/components/admintools/js/mgr/notes.js',
+            '/assets/components/admintools/css/mgr/main.css',
+        ];
+        foreach ($assets as $asset) {
+            $resp = httpRequest(rtrim($baseUrl, '/') . $asset, 'GET', [], [], $cookieFile);
+            $body = (string)$resp['body'];
+            $fatal = containsAny($body, ['Fatal error', 'Parse error', 'Uncaught Error']);
+            $okAsset = $resp['error'] === '' && $resp['code'] >= 200 && $resp['code'] < 400 && count($fatal) === 0 && trim($body) !== '';
+            ok("AdminTools asset reachable {$asset}", $okAsset, 'code=' . $resp['code'] . ' err=' . $resp['error']);
+        }
+
+        $templateId = 0;
+        $templateClass = class_exists('MODX\\Revolution\\modTemplate') ? 'MODX\\Revolution\\modTemplate' : 'modTemplate';
+        $templateObj = $modx->getObject($templateClass, []);
+        if ($templateObj) {
+            $templateId = (int)$templateObj->get('id');
+        }
+        $pages = [
+            $managerBase . '?a=system/event',
+        ];
+        if ($templateId > 0) {
+            $pages[] = $managerBase . '?a=element/template/update&id=' . $templateId;
+        }
+        foreach ($pages as $pageUrl) {
+            $before = is_file($logPath) ? (int)filesize($logPath) : 0;
+            $resp = httpRequest($pageUrl, 'GET', [], [], $cookieFile);
+            $body = (string)$resp['body'];
+            $fatal = containsAny($body, ['Fatal error', 'Parse error', 'Uncaught Error', 'Cannot declare class']);
+            $badLog = [];
+            foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+                $l = (string)$line;
+                if ($l === '') continue;
+                if ((stripos($l, 'admintools') !== false || stripos($l, 'AdminTools') !== false) && containsAny($l, ['Fatal error', 'Uncaught Error', 'PHP Warning', 'PHP Deprecated', 'Deprecated'])) {
+                    $badLog[] = trim($l);
+                }
+            }
+            ok("Manager page loads without AdminTools fatal {$pageUrl}", $resp['error'] === '' && $resp['code'] >= 200 && $resp['code'] < 500 && count($fatal) === 0 && count($badLog) === 0, 'code=' . $resp['code'] . ' fatal=' . implode(',', $fatal) . ' log=' . implode(' | ', array_slice($badLog, 0, 2)));
+        }
+
         // Plugin events smoke (AdminTools plugin should be installed and active).
         $pluginClass = class_exists('MODX\\Revolution\\modPlugin') ? 'MODX\\Revolution\\modPlugin' : 'modPlugin';
         $pluginEventClass = class_exists('MODX\\Revolution\\modPluginEvent') ? 'MODX\\Revolution\\modPluginEvent' : 'modPluginEvent';

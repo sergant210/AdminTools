@@ -1,17 +1,17 @@
 if (typeof MODx.grid.SystemSettings != 'undefined') {
 	Ext.apply(MODx.grid.SystemSettings.prototype, {
 		filterByNamespace: function (cb, rec, ri) {
-			var init = typeof ri == 'undefined';
-			var ns = init ? adminToolsSettings.systemSettings.namespace : rec.data.name;
-			var area = init ? adminToolsSettings.systemSettings.area : '';
+			let init = typeof ri == 'undefined';
+			let ns = init ? adminToolsSettings.systemSettings.namespace : rec.data.name;
+			let area = init ? adminToolsSettings.systemSettings.area : '';
 			Ext.getCmp('modx-filter-namespace').setValue(ns);
 			this.getStore().baseParams['namespace'] = ns;
 			this.getStore().baseParams['area'] = area;
 			this.getBottomToolbar().changePage(1);
 			//this.refresh();
-			var acb = Ext.getCmp('modx-filter-area');
+			let acb = Ext.getCmp('modx-filter-area');
 			if (acb) {
-				var s = acb.store;
+				let s = acb.store;
 				s.baseParams['namespace'] = ns;
 				s.removeAll();
 				s.load();
@@ -26,7 +26,7 @@ if (typeof MODx.grid.SystemSettings != 'undefined') {
 						area: ''
 					}
 					, success: function (r) {
-						var res = Ext.decode(r.responseText);
+						let res = Ext.decode(r.responseText);
 						adminToolsSettings.systemSettings = res.object;
 					}
 					, scope: this
@@ -44,7 +44,7 @@ if (typeof MODx.grid.SystemSettings != 'undefined') {
 					area: rec.data['v']
 				}
 				, success: function (r) {
-					var res = Ext.decode(r.responseText);
+					let res = Ext.decode(r.responseText);
 					adminToolsSettings.systemSettings = res.object;
 				}
 				, scope: this

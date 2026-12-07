@@ -29,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: JS syntax check
+        run: |
+          for f in assets/components/admintools/js/mgr/*.js assets/components/admintools/js/mgr/*/*.js assets/components/admintools/js/mgr/*/*/*.js; do
+            if [ -f "$f" ]; then
+              node --check "$f"
+            fi
+          done
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:

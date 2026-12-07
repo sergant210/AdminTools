@@ -1,4 +1,4 @@
-var CurrentLayout = Ext.ComponentMgr.types['modx-layout'];
+let CurrentLayout = Ext.ComponentMgr.types['modx-layout'];
 
 MODx.Layout.AdminTools = function(config,getStore) {
 	config = config || {};
@@ -10,7 +10,7 @@ MODx.Layout.AdminTools = function(config,getStore) {
 Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 
 	getWest: function(config) {
-		var tabs = [];
+		let tabs = [];
 		if (MODx.perm.resource_tree) {
 			tabs.push({
 				title: _('resources')
@@ -35,7 +35,7 @@ Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 			});
 			config.showTree = true;
 		}
-		var activeTab = 0,
+		let activeTab = 0,
 			region = sideBarRegion || 'west';
 
 		return {

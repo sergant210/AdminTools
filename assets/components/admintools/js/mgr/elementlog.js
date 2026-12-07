@@ -164,7 +164,7 @@ AdminTools.grid.lastEditedElements = function (config) {
 		}],
 		listeners: {
 			rowDblClick: function (grid, rowIndex, e) {
-				var row = grid.store.getAt(rowIndex);
+				let row = grid.store.getAt(rowIndex);
 				this.openElement(grid,e,row);
 			}
 		},
@@ -177,10 +177,10 @@ AdminTools.grid.lastEditedElements = function (config) {
 };
 Ext.extend(AdminTools.grid.lastEditedElements, MODx.grid.Grid, {
 	getMenu: function (grid, rowIndex) {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 
-		var row = grid.getStore().getAt(rowIndex);
-		var menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
+		let row = grid.getStore().getAt(rowIndex);
+		let menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
 
 		this.addContextMenuItem(menu);
 	},
@@ -192,7 +192,7 @@ Ext.extend(AdminTools.grid.lastEditedElements, MODx.grid.Grid, {
 		else if (!this.menu.record) {
 			return false;
 		}
-		var grid = this,
+		let grid = this,
 			type = this.menu.record.classKey.toLowerCase().substring(3);
 		if (type == 'templatevar') type = 'tv';
 
@@ -212,59 +212,29 @@ Ext.extend(AdminTools.grid.lastEditedElements, MODx.grid.Grid, {
 				}
 				,failure: {
 					fn: function(r) {
-						var oldFn = MODx.form.Handler.showError;
-
-						MODx.form.Handler.showError =  function(message) {
-							if (message === '') {
-								MODx.msg.hide();
-							} else {
-								Ext.MessageBox.show({
-									title: _('error'),
-									msg: message,
-									buttons: Ext.MessageBox.OK,
-									fn: function(btn) {
-										MODx.form.Handler.showError = oldFn;
-									}
-								});
-							}
-						};
+						let message = (r && (r.message || (r.data && r.data.message)))
+							? (r.message || r.data.message)
+							: _('error');
+						MODx.msg.hide();
+						Ext.MessageBox.show({
+							title: _('error'),
+							msg: message,
+							buttons: Ext.MessageBox.OK
+						});
 					}
 					,scope: this
 				}
 			}
 		});
 	},
-	removeItem: function () {
-		var ids = this._getSelectedIds();
-		if (!ids.length) {
-			return false;
-		}
-		MODx.msg.confirm({
-			title: _('admintools_item_remove'),
-			text: _('admintools_item_remove_confirm'),
-			url: this.config.url,
-			params: {
-				action: 'mgr/lastedited/remove',
-				ids: Ext.util.JSON.encode(ids)
-			},
-			listeners: {
-				success: {
-					fn: function (r) {
-						this.refresh();
-					}, scope: this
-				}
-			}
-		});
-		return true;
-	},
 	onClick: function (e) {
-		var elem = e.getTarget();
+		let elem = e.getTarget();
 		if (elem.nodeName == 'BUTTON') {
-			var row = this.getSelectionModel().getSelected();
+			let row = this.getSelectionModel().getSelected();
 			if (typeof(row) != 'undefined') {
-				var action = elem.getAttribute('action');
+				let action = elem.getAttribute('action');
 				if (action == 'showMenu') {
-					var ri = this.getStore().find('eid', row.data.eid);
+					let ri = this.getStore().find('eid', row.data.eid);
 					return this._showMenu(this, ri, e);
 				}
 				else if (typeof this[action] === 'function') {
@@ -276,9 +246,9 @@ Ext.extend(AdminTools.grid.lastEditedElements, MODx.grid.Grid, {
 		return this.processEvent('click', e);
 	},
 	_getSelectedIds: function () {
-		var ids = [];
-		var selected = this.getSelectionModel().getSelections();
-		for (var i in selected) {
+		let ids = [];
+		let selected = this.getSelectionModel().getSelections();
+		for (let i in selected) {
 			if (!selected.hasOwnProperty(i)) {
 				continue;
 			}
@@ -314,10 +284,10 @@ Ext.reg('admintools-led-elements-grid', AdminTools.grid.lastEditedElements);
 /** ******************************** **/
 
 Ext.onReady(function () {
-	var tree = Ext.getCmp('modx-tree-element'),
+	let tree = Ext.getCmp('modx-tree-element'),
 		tbar = tree.topToolbar;
 	tree.showLastEditedElements = function(){
-		var w = MODx.load({
+		let w = MODx.load({
 			xtype: 'admintools-led-window',
 			id: Ext.id(),
 			//closeAction: 'close',
@@ -329,7 +299,7 @@ Ext.onReady(function () {
 			Ext.isSafari ? w.setPosition(null,30) : w.setPosition(null,60);
 		},this);
 	};
-	var arr = [];
+	let arr = [];
 	arr.push({xtype:'tbfill'});
 	arr.push({
 		cls: 'tree-last-edited',
