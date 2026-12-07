@@ -25,6 +25,9 @@ $_lang['setting_admintools_authorization_ttl'] = 'Authorization link TTL';
 $_lang['setting_admintools_authorization_ttl_desc'] = 'Authorization link TTL.';
 $_lang['setting_admintools_loginform_resource'] = 'ID der Autorisierungsseite';
 $_lang['setting_admintools_loginform_resource_desc'] = 'ID der Autorisierungsseite.';
+$_lang['setting_admintools_enable_favorite_elements'] = 'Favorisierte Elemente aktivieren';
+$_lang['setting_admintools_enable_favorite_elements_desc'] = 'Aktiviert die Funktion für favorisierte Elemente.';
+
 $_lang['setting_admintools_enable_notes'] = 'Aktivieren Sie die Noten';
 $_lang['setting_admintools_enable_notes_desc'] = 'Aktivieren Sie die Noten.';
 $_lang['setting_admintools_animate_menu'] = 'Menü Animation';

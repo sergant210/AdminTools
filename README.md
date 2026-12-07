@@ -108,23 +108,61 @@ Allow only viewing the details of the package.
 ![Lock admin panel](https://modzone.ru/assets/images/articles/223/admintools_lock_en2.jpg)
 ![Lock admin panel](https://modzone.ru/assets/images/articles/223/admintools_lock_en.jpg)
 
-### MODX 3 compatibility plan
+### MODX compatibility and downloads
 
-AdminTools 1.15.x currently targets MODX Revolution 2.x (MODX 3 is not supported yet). MODX 3 adaptation is tracked in [#34](https://github.com/sergant210/AdminTools/issues/34).
+Starting from **AdminTools 1.16.0-pl**, the package supports both MODX Revolution 2.8.x and MODX 3.2.x from a single codebase. Each release publishes two transport packages:
 
-Proposed strategy (pending owner approval in [#35](https://github.com/sergant210/AdminTools/issues/35)): **single codebase for MODX 2.8.x and MODX 3.x**, with one release publishing two transport packages (`modx2` and `modx3`) after compatibility work is completed. Details, versioning/naming rules, and rollback criteria are documented in [ADR 0001](docs/adr/0001-modx3-compat-strategy.md).
+| MODX version | PHP | Install this package |
+| --- | --- | --- |
+| MODX Revolution **2.8.8-pl** (2.8.x) | 8.1, 8.2, 8.3 | `admintools-<version>-pl-modx2.transport.zip` |
+| MODX Revolution **3.2.4-pl** (3.2.x) | 8.1, 8.2, 8.3 | `admintools-<version>-pl-modx3.transport.zip` |
+
+Download packages from [GitHub Releases](https://github.com/sergant210/AdminTools/releases).
+
+**How to choose the right package:**
+- If your site runs MODX 2.8.x, install the `*-modx2.transport.zip` package.
+- If your site runs MODX 3.2.x, install the `*-modx3.transport.zip` package.
+- Do not install the MODX 2 package on MODX 3 or vice versa.
+
+### Migration guide (MODX 2 -> MODX 3)
+
+Before upgrading:
+1. Create full backups (database + files). Pay special attention to custom AdminTools data (notes, favorites, permissions/settings).
+2. Test the upgrade on a staging copy first.
+3. Make sure you are on a supported target: MODX 2.8.8-pl / MODX 3.2.4-pl and PHP 8.1-8.3.
+
+Upgrade order:
+1. Upgrade MODX itself using the official MODX migration procedure.
+2. Install AdminTools package that matches your MODX major version (`modx2` for MODX 2, `modx3` for MODX 3).
+3. When upgrading AdminTools from 1.15.x, the package includes an update that migrates AdminTools tables to InnoDB where needed. Backups are required before this step.
+4. Clear MODX cache and log in to Manager.
+
+Known risk:
+- There is a reported risk of AdminTools table/column data loss during the 1.15.x -> 1.16.x upgrade in some setups (see [#54](https://github.com/sergant210/AdminTools/issues/54)). Keep a DB backup and verify AdminTools notes/favorites/permissions data after upgrade.
+
+After upgrade, verify:
+- Manager login/logout works (including AdminTools login options if enabled).
+- AdminTools system settings and permissions are preserved.
+- AdminTools UI (notes, favorites, plugins/events, element log, permissions) opens without fatal errors.
+- Package install/uninstall works in Package Manager.
+
+Notes:
+- MODX 3.2.x is the supported/tested MODX 3 target. Older MODX 3 alpha/beta builds may behave differently.
+- AdminTools 1.16.0+ is tested in CI on MODX 3.2.4-pl with `load_deprecated_global_class_aliases = false`. If you use an older AdminTools version, upgrade AdminTools before disabling deprecated aliases.
+- CI smoke verifies install/upgrade on MODX 2.8.8-pl and fresh install on MODX 3.2.4-pl (PHP 8.1-8.3).
 
 ### Supported / CI test matrix
 
 | MODX | PHP 8.1 | PHP 8.2 | PHP 8.3 | Status |
 | --- | --- | --- | --- | --- |
-| 2.8.8-pl | CI smoke | CI smoke | CI smoke | Supported target (2.x) |
-| 3.2.4-pl | CI smoke | CI smoke | CI smoke | Compatibility in progress (#34); smoke/install gate runs in CI |
+| 2.8.8-pl | CI smoke | CI smoke | CI smoke | Supported (install/upgrade smoke in CI) |
+| 3.2.4-pl | CI smoke | CI smoke | CI smoke | Supported (install/upgrade smoke in CI, alias-off smoke enabled) |
 
 Notes:
-- CI builds the transport package on a MODX 2.8.8-pl builder (until #41 makes build scripts MODX 3-safe), verifies package manifest, then runs install/upgrade smoke on MODX 2 and MODX 3.
-- MODX 2.8.8-pl smoke cells are required release gates. MODX 3.2.4-pl cells run in CI as compatibility signal (currently non-blocking until MODX 3 migration milestones are completed; see #34/#41/#45).
-- Upgrade baseline (1.15.3-pl) is checked on MODX 2 cells; MODX 3 uses fresh install smoke until a MODX 3-compatible baseline exists.
+- CI builds transport packages, verifies package manifest, then runs install/upgrade smoke on MODX 2 and install smoke on MODX 3.
+- Upgrade baseline (1.15.3-pl) is checked on MODX 2 cells; MODX 3 runs fresh install smoke.
+- Compatibility strategy and release rules are documented in [ADR 0001](docs/adr/0001-modx3-compat-strategy.md). Historical migration tracking: [#34](https://github.com/sergant210/AdminTools/issues/34).
+- Existing screenshots in README are from MODX 2 UI; AdminTools UI workflow is the same on MODX 3, but visual details may differ slightly.
 
 #### Remark
 All these features can be switched off by the corresponding system setting. Some features are disabled by default.
