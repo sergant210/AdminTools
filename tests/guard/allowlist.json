@@ -2,48 +2,6 @@
     "_comment": "Known legacy MODX 2/xPDO API debt allowlisted for #38 guard. Remove entries when fixed. Do not add new debt.",
     "entries": [
         {
-            "rule": "legacy-model-require",
-            "file": "_build/build.model.php",
-            "contains": "require MODX_CORE_PATH . 'model/modx/modx.class.php';",
-            "issue": "#41",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-model-require",
-            "file": "_build/build.transport.php",
-            "contains": "require_once MODX_CORE_PATH . 'model/modx/modx.class.php';",
-            "issue": "#41",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "_build/build.model.php",
-            "contains": "$modx = new modX();",
-            "issue": "#41",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "_build/build.transport.php",
-            "contains": "$modx = new modX();",
-            "issue": "#41",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "_build/data/transport.menu.php",
-            "contains": "/* @var modAction $action */",
-            "issue": "#42",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "_build/data/transport.menu.php",
-            "contains": "if (!empty($action) && $action instanceof modAction) {",
-            "issue": "#42",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
             "rule": "legacy-short-class-api",
             "file": "_build/resolvers/resolve.chunks.php",
             "contains": "/** @var modX $modx */",
@@ -364,13 +322,6 @@
             "contains": "? MODX_CORE_PATH . 'model/modx/processors/element/create.class.php'",
             "issue": "#40",
             "note": "Known MODX 2 legacy debt; guarded compat fallback, migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "_build/data/transport.menu.php",
-            "contains": "$action = $modx->newObject('modAction');",
-            "issue": "#42",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
         }
     ]
 }

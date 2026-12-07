@@ -121,9 +121,10 @@ if (!function_exists('downloadPackage')) {
 
 
 $success = false;
-switch (@$options[xPDOTransport::PACKAGE_ACTION]) {
-    case xPDOTransport::ACTION_INSTALL:
-    case xPDOTransport::ACTION_UPGRADE:
+$xPDOTransport = class_exists('xPDOTransport') ? 'xPDOTransport' : '\\xPDO\\Transport\\xPDOTransport';
+switch (@$options[$xPDOTransport::PACKAGE_ACTION]) {
+    case $xPDOTransport::ACTION_INSTALL:
+    case $xPDOTransport::ACTION_UPGRADE:
         /* @var modX $modx */
         $modx = &$object->xpdo;
         /* Checking and installing required packages */
@@ -150,7 +151,7 @@ switch (@$options[xPDOTransport::PACKAGE_ACTION]) {
         $success = true;
         break;
 
-    case xPDOTransport::ACTION_UNINSTALL:
+    case $xPDOTransport::ACTION_UNINSTALL:
         $success = true;
         break;
 }

@@ -32,20 +32,24 @@ $sources = array(
 );
 unset($root);
 
-require_once MODX_CORE_PATH . 'model/modx/modx.class.php';
+$build = require $sources['build'] . 'includes/bootstrap.php';
+/** @var object $modx */
+$modx = $build['modx'];
+$modxMajor = (int)$build['major'];
+$xPDOTransport = $build['xPDOTransport'];
+$modPackageBuilderClass = $build['modPackageBuilder'];
+
 require_once $sources['build'] . '/includes/functions.php';
 
-$modx = new modX();
-$modx->initialize('mgr');
-$modx->setLogLevel(modX::LOG_LEVEL_INFO);
-$modx->setLogTarget('ECHO');
-$modx->getService('error', 'error.modError');
-$modx->loadClass('transport.modPackageBuilder', '', false, true);
-if (!XPDO_CLI_MODE) {
+if ($modxMajor < 3) {
+    $modx->loadClass('transport.modPackageBuilder', '', false, true);
+}
+
+if (!defined('XPDO_CLI_MODE') || !XPDO_CLI_MODE) {
     echo '<pre>';
 }
 
-$builder = new modPackageBuilder($modx);
+$builder = new $modPackageBuilderClass($modx);
 $builder->createPackage(PKG_NAME_LOWER, PKG_VERSION, PKG_RELEASE);
 $builder->registerNamespace(PKG_NAME_LOWER, false, true, PKG_NAMESPACE_PATH);
 
@@ -56,12 +60,11 @@ if (defined('BUILD_SETTING_UPDATE')) {
     $settings = include $sources['data'] . 'transport.settings.php';
     if (!is_array($settings)) {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in settings.');
-    }
-    else {
+    } else {
         $attributes = array(
-            xPDOTransport::UNIQUE_KEY => 'key',
-            xPDOTransport::PRESERVE_KEYS => true,
-            xPDOTransport::UPDATE_OBJECT => BUILD_SETTING_UPDATE,
+            $xPDOTransport::UNIQUE_KEY => 'key',
+            $xPDOTransport::PRESERVE_KEYS => true,
+            $xPDOTransport::UPDATE_OBJECT => BUILD_SETTING_UPDATE,
         );
         foreach ($settings as $setting) {
             $vehicle = $builder->createVehicle($setting, $attributes);
@@ -77,38 +80,38 @@ if (defined('BUILD_EVENT_UPDATE')) {
     $events = include $sources['data'] . 'transport.events.php';
     if (!is_array($events)) {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in events.');
-    }
-    else {
+    } else {
         $attributes = array(
-            xPDOTransport::PRESERVE_KEYS => true,
-            xPDOTransport::UPDATE_OBJECT => BUILD_EVENT_UPDATE,
+            $xPDOTransport::PRESERVE_KEYS => true,
+            $xPDOTransport::UPDATE_OBJECT => BUILD_EVENT_UPDATE,
         );
         foreach ($events as $event) {
             $vehicle = $builder->createVehicle($event, $attributes);
             $builder->putVehicle($vehicle);
         }
-        $modx->log(xPDO::LOG_LEVEL_INFO, 'Packaged in ' . count($events) . ' Plugins events.');
+        $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($events) . ' Plugins events.');
     }
-    unset ($events, $event, $attributes);
+    unset($events, $event, $attributes);
 }
 
 /* package in default access policy */
 if (defined('BUILD_POLICY_UPDATE')) {
     $attributes = array(
-        xPDOTransport::PRESERVE_KEYS => false,
-        xPDOTransport::UNIQUE_KEY => array('name'),
-        xPDOTransport::UPDATE_OBJECT => BUILD_POLICY_UPDATE,
+        $xPDOTransport::PRESERVE_KEYS => false,
+        $xPDOTransport::UNIQUE_KEY => array('name'),
+        $xPDOTransport::UPDATE_OBJECT => BUILD_POLICY_UPDATE,
     );
     $policies = include $sources['data'] . 'transport.policies.php';
     if (!is_array($policies)) {
         $modx->log(modX::LOG_LEVEL_FATAL, 'Adding policies failed.');
+    } else {
+        foreach ($policies as $policy) {
+            $vehicle = $builder->createVehicle($policy, $attributes);
+            $builder->putVehicle($vehicle);
+        }
+        $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($policies) . ' Access Policies.');
+        flush();
     }
-    foreach ($policies as $policy) {
-        $vehicle = $builder->createVehicle($policy, $attributes);
-        $builder->putVehicle($vehicle);
-    }
-    $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($policies) . ' Access Policies.');
-    flush();
     unset($policies, $policy, $attributes);
 }
 
@@ -116,15 +119,15 @@ if (defined('BUILD_POLICY_UPDATE')) {
 if (defined('BUILD_POLICY_TEMPLATE_UPDATE')) {
     $templates = include dirname(__FILE__) . '/data/transport.policytemplates.php';
     $attributes = array(
-        xPDOTransport::PRESERVE_KEYS => false,
-        xPDOTransport::UNIQUE_KEY => array('name'),
-        xPDOTransport::UPDATE_OBJECT => BUILD_POLICY_TEMPLATE_UPDATE,
-        xPDOTransport::RELATED_OBJECTS => true,
-        xPDOTransport::RELATED_OBJECT_ATTRIBUTES => array(
+        $xPDOTransport::PRESERVE_KEYS => false,
+        $xPDOTransport::UNIQUE_KEY => array('name'),
+        $xPDOTransport::UPDATE_OBJECT => BUILD_POLICY_TEMPLATE_UPDATE,
+        $xPDOTransport::RELATED_OBJECTS => true,
+        $xPDOTransport::RELATED_OBJECT_ATTRIBUTES => array(
             'Permissions' => array(
-                xPDOTransport::PRESERVE_KEYS => false,
-                xPDOTransport::UPDATE_OBJECT => BUILD_PERMISSION_UPDATE,
-                xPDOTransport::UNIQUE_KEY => array('template', 'name'),
+                $xPDOTransport::PRESERVE_KEYS => false,
+                $xPDOTransport::UPDATE_OBJECT => BUILD_PERMISSION_UPDATE,
+                $xPDOTransport::UNIQUE_KEY => array('template', 'name'),
             ),
         )
     );
@@ -135,69 +138,58 @@ if (defined('BUILD_POLICY_TEMPLATE_UPDATE')) {
         }
         $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($templates) . ' Access Policy Templates.');
         flush();
-    }
-    else {
+    } else {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in Access Policy Templates.');
     }
-    unset ($templates, $template, $attributes);
+    unset($templates, $template, $attributes);
 }
 
 /* load menus */
 if (defined('BUILD_MENU_UPDATE')) {
     $menus = include $sources['data'] . 'transport.menu.php';
     $attributes = array(
-        xPDOTransport::PRESERVE_KEYS => true,
-        xPDOTransport::UPDATE_OBJECT => BUILD_MENU_UPDATE,
-        xPDOTransport::UNIQUE_KEY => 'text',
-        xPDOTransport::RELATED_OBJECTS => true,
-        xPDOTransport::RELATED_OBJECT_ATTRIBUTES => array(
-            'Action' => array(
-                xPDOTransport::PRESERVE_KEYS => false,
-                xPDOTransport::UPDATE_OBJECT => BUILD_ACTION_UPDATE,
-                xPDOTransport::UNIQUE_KEY => array('namespace', 'controller'),
-            ),
-        ),
+        $xPDOTransport::PRESERVE_KEYS => true,
+        $xPDOTransport::UPDATE_OBJECT => BUILD_MENU_UPDATE,
+        $xPDOTransport::UNIQUE_KEY => 'text',
+        $xPDOTransport::RELATED_OBJECTS => true,
     );
     if (is_array($menus)) {
         foreach ($menus as $menu) {
             $vehicle = $builder->createVehicle($menu, $attributes);
             $builder->putVehicle($vehicle);
-            /* @var modMenu $menu */
+            /** @var modMenu $menu */
             $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in menu "' . $menu->get('text') . '".');
         }
-    }
-    else {
+    } else {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in menu.');
     }
     unset($vehicle, $menus, $menu, $attributes);
 }
 
-
 /* create category */
-$modx->log(xPDO::LOG_LEVEL_INFO, 'Created category.');
-/* @var modCategory $category */
+$modx->log(modX::LOG_LEVEL_INFO, 'Created category.');
+/** @var modCategory $category */
 $category = $modx->newObject('modCategory');
 $category->set('category', PKG_NAME);
 /* create category vehicle */
 $attr = array(
-    xPDOTransport::UNIQUE_KEY => 'category',
-    xPDOTransport::PRESERVE_KEYS => false,
-    xPDOTransport::UPDATE_OBJECT => true,
-    xPDOTransport::RELATED_OBJECTS => true,
+    $xPDOTransport::UNIQUE_KEY => 'category',
+    $xPDOTransport::PRESERVE_KEYS => false,
+    $xPDOTransport::UPDATE_OBJECT => true,
+    $xPDOTransport::RELATED_OBJECTS => true,
 );
 
 /* add snippets */
 if (defined('BUILD_SNIPPET_UPDATE')) {
-    $attr[xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Snippets'] = array(
-        xPDOTransport::PRESERVE_KEYS => false,
-        xPDOTransport::UPDATE_OBJECT => BUILD_SNIPPET_UPDATE,
-        xPDOTransport::UNIQUE_KEY => 'name',
+    $attr[$xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Snippets'] = array(
+        $xPDOTransport::PRESERVE_KEYS => false,
+        $xPDOTransport::UPDATE_OBJECT => BUILD_SNIPPET_UPDATE,
+        $xPDOTransport::UNIQUE_KEY => 'name',
     );
     $snippets = include $sources['data'] . 'transport.snippets.php';
     if (!is_array($snippets)) {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in snippets.');
-    }
-    else {
+    } else {
         $category->addMany($snippets);
         $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($snippets) . ' snippets.');
     }
@@ -205,16 +197,15 @@ if (defined('BUILD_SNIPPET_UPDATE')) {
 
 /* add chunks */
 if (defined('BUILD_CHUNK_UPDATE')) {
-    $attr[xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Chunks'] = array(
-        xPDOTransport::PRESERVE_KEYS => false,
-        xPDOTransport::UPDATE_OBJECT => BUILD_CHUNK_UPDATE,
-        xPDOTransport::UNIQUE_KEY => 'name',
+    $attr[$xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Chunks'] = array(
+        $xPDOTransport::PRESERVE_KEYS => false,
+        $xPDOTransport::UPDATE_OBJECT => BUILD_CHUNK_UPDATE,
+        $xPDOTransport::UNIQUE_KEY => 'name',
     );
     $chunks = include $sources['data'] . 'transport.chunks.php';
     if (!is_array($chunks)) {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in chunks.');
-    }
-    else {
+    } else {
         $category->addMany($chunks);
         $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($chunks) . ' chunks.');
     }
@@ -222,21 +213,20 @@ if (defined('BUILD_CHUNK_UPDATE')) {
 
 /* add plugins */
 if (defined('BUILD_PLUGIN_UPDATE')) {
-    $attr[xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Plugins'] = array(
-        xPDOTransport::PRESERVE_KEYS => false,
-        xPDOTransport::UPDATE_OBJECT => BUILD_PLUGIN_UPDATE,
-        xPDOTransport::UNIQUE_KEY => 'name',
+    $attr[$xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['Plugins'] = array(
+        $xPDOTransport::PRESERVE_KEYS => false,
+        $xPDOTransport::UPDATE_OBJECT => BUILD_PLUGIN_UPDATE,
+        $xPDOTransport::UNIQUE_KEY => 'name',
     );
-    $attr[xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['PluginEvents'] = array(
-        xPDOTransport::PRESERVE_KEYS => true,
-        xPDOTransport::UPDATE_OBJECT => BUILD_PLUGIN_UPDATE,
-        xPDOTransport::UNIQUE_KEY => array('pluginid', 'event'),
+    $attr[$xPDOTransport::RELATED_OBJECT_ATTRIBUTES]['PluginEvents'] = array(
+        $xPDOTransport::PRESERVE_KEYS => true,
+        $xPDOTransport::UPDATE_OBJECT => BUILD_PLUGIN_UPDATE,
+        $xPDOTransport::UNIQUE_KEY => array('pluginid', 'event'),
     );
     $plugins = include $sources['data'] . 'transport.plugins.php';
     if (!is_array($plugins)) {
         $modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in plugins.');
-    }
-    else {
+    } else {
         $category->addMany($plugins);
         $modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($plugins) . ' plugins.');
     }
@@ -257,8 +247,7 @@ $vehicle->resolve('file', array(
 foreach ($BUILD_RESOLVERS as $resolver) {
     if ($vehicle->resolve('php', array('source' => $sources['resolvers'] . 'resolve.' . $resolver . '.php'))) {
         $modx->log(modX::LOG_LEVEL_INFO, 'Added resolver "' . $resolver . '" to category.');
-    }
-    else {
+    } else {
         $modx->log(modX::LOG_LEVEL_INFO, 'Could not add resolver "' . $resolver . '" to category.');
     }
 }
@@ -294,9 +283,13 @@ if (defined('PKG_AUTO_INSTALL') && PKG_AUTO_INSTALL) {
     $sig = explode('-', $signature);
     $versionSignature = explode('.', $sig[1]);
 
+    $transportPackageClass = $modxMajor === 3
+        ? '\\MODX\\Revolution\\Transport\\modTransportPackage'
+        : 'transport.modTransportPackage';
+
     /* @var modTransportPackage $package */
-    if (!$package = $modx->getObject('transport.modTransportPackage', array('signature' => $signature))) {
-        $package = $modx->newObject('transport.modTransportPackage');
+    if (!$package = $modx->getObject($transportPackageClass, array('signature' => $signature))) {
+        $package = $modx->newObject($transportPackageClass);
         $package->set('signature', $signature);
         $package->fromArray(array(
             'created' => date('Y-m-d h:i:s'),
@@ -315,8 +308,7 @@ if (defined('PKG_AUTO_INSTALL') && PKG_AUTO_INSTALL) {
             if (is_array($r) && !empty($r)) {
                 $package->set('release', $r[0]);
                 $package->set('release_index', (isset($r[1]) ? $r[1] : '0'));
-            }
-            else {
+            } else {
                 $package->set('release', $sig[2]);
             }
         }
@@ -324,7 +316,10 @@ if (defined('PKG_AUTO_INSTALL') && PKG_AUTO_INSTALL) {
     }
 
     if ($package->install()) {
-        $modx->runProcessor('system/clearcache');
+        $clearCacheProcessor = $modxMajor === 3
+            ? 'MODX\\Revolution\\Processors\\System\\ClearCache'
+            : 'system/clearcache';
+        $modx->runProcessor($clearCacheProcessor);
     }
 }
 if (!empty($_GET['download'])) {
@@ -332,6 +327,6 @@ if (!empty($_GET['download'])) {
 }
 
 $modx->log(modX::LOG_LEVEL_INFO, "\n<br />Execution time: {$totalTime}\n");
-if (!XPDO_CLI_MODE) {
+if (!defined('XPDO_CLI_MODE') || !XPDO_CLI_MODE) {
     echo '</pre>';
 }

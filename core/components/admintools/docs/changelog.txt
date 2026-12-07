@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Added ADR 0001 documenting the proposed MODX 2.8.x / MODX 3.x compatibility strategy, versioning, and release artifact rules [#35].
 
+### Fixed
+- Made build/bootstrap scripts compatible with MODX 2 and MODX 3 (shared bootstrap, no legacy modx.class.php/modAction build coupling) [#41].
+- Fixed resolver schema path to use package model path and made transport resolvers xPDOTransport-compatible for MODX 3 installs/upgrades [#41].
+
 ## [1.15.3-pl]
 
 ### Fixed
