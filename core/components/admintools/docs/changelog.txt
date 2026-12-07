@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Made build/bootstrap scripts compatible with MODX 2 and MODX 3 (shared bootstrap, no legacy modx.class.php/modAction build coupling) [#41].
 - Fixed resolver schema path to use package model path and made transport resolvers xPDOTransport-compatible for MODX 3 installs/upgrades [#41].
 - Made setup/package resolver safe on MODX 3 (no fatal when provider missing, MODX 2/3 transport class resolution, non-blocking optional dependency install) [#45].
+- Added MODX 3 xPDO package model (PSR-4 namespace/metadata v3.0, InnoDB schema) with MODX 2 legacy model compatibility and MyISAM->InnoDB upgrade migration [#43].
 
 ## [1.15.3-pl]
 

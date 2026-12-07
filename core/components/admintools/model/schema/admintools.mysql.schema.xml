@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<model package="admintools" baseClass="xPDOObject" platform="mysql" defaultEngine="MyISAM" phpdoc-package="admintools" version="1.1">
+<model package="admintools" baseClass="xPDOObject" platform="mysql" defaultEngine="InnoDB" phpdoc-package="admintools" version="1.1">
 
 	<object class="adminNotes" table="admintools_notes" extends="xPDOSimpleObject">
 		<field key="title" dbtype="varchar" precision="191" phptype="string" null="false" default="" />

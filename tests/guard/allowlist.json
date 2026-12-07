@@ -284,9 +284,9 @@
         {
             "rule": "xpdo-schema-version-1.1",
             "file": "core/components/admintools/model/schema/admintools.mysql.schema.xml",
-            "contains": "<model package=\"admintools\" baseClass=\"xPDOObject\" platform=\"mysql\" defaultEngine=\"MyISAM\" phpdoc-package=\"admintools\" version=\"1.1\">",
+            "contains": "<model package=\"admintools\" baseClass=\"xPDOObject\" platform=\"mysql\" defaultEngine=\"InnoDB\" phpdoc-package=\"admintools\" version=\"1.1\">",
             "issue": "#42",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
+            "note": "MODX 2 legacy schema kept for backward compatibility; MODX 3 uses admintools.mysql.schema.v3.xml (#43)"
         },
         {
             "rule": "xpdo-schema-myisam",
@@ -299,13 +299,6 @@
             "rule": "xpdo-schema-myisam",
             "file": "core/components/admintools/model/admintools/mysql/admintoolspermissions.map.inc.php",
             "contains": "'engine' => 'MyISAM',",
-            "issue": "#42",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "xpdo-schema-myisam",
-            "file": "core/components/admintools/model/schema/admintools.mysql.schema.xml",
-            "contains": "<model package=\"admintools\" baseClass=\"xPDOObject\" platform=\"mysql\" defaultEngine=\"MyISAM\" phpdoc-package=\"admintools\" version=\"1.1\">",
             "issue": "#42",
             "note": "Known MODX 2 legacy debt; migrate in milestone 1"
         },
