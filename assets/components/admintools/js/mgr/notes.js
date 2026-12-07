@@ -185,7 +185,7 @@ AdminTools.grid.Notes = function (config) {
 			showPreview: true,
 			scrollOffset: 0,
 			getRowClass: function (rec, ri, p) {
-				return !rec.data.private
+				return rec.data.private
 					? 'admintools-private-note'
 					: '';
 			}
@@ -774,10 +774,13 @@ Ext.onReady(function() {
 		}*/
 	};
 
-	var userMenuList = document.querySelector('#limenu-user ul.modx-subnav');
-	var newLi = document.createElement('li');
-	newLi.id = 'admintools-notes';
-	newLi.innerHTML = '<a href="javascript:AdminTools.showNotes()">' + _('admintools_notes') + ' <span class="description">' + _('admintools_notes_desc') + '</span></a>';
+	var userMenuList = document.querySelector('#limenu-user ul.modx-subnav')
+		|| document.querySelector('#modx-user-menu');
+	if (userMenuList) {
+		var newLi = document.createElement('li');
+		newLi.id = 'admintools-notes';
+		newLi.innerHTML = '<a href="javascript:AdminTools.showNotes()">' + _('admintools_notes') + ' <span class="description">' + _('admintools_notes_desc') + '</span></a>';
 
-	userMenuList.insertBefore(newLi, userMenuList.lastChild);
+		userMenuList.insertBefore(newLi, userMenuList.lastChild);
+	}
 });

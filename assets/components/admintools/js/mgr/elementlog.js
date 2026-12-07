@@ -212,50 +212,20 @@ Ext.extend(AdminTools.grid.lastEditedElements, MODx.grid.Grid, {
 				}
 				,failure: {
 					fn: function(r) {
-						var oldFn = MODx.form.Handler.showError;
-
-						MODx.form.Handler.showError =  function(message) {
-							if (message === '') {
-								MODx.msg.hide();
-							} else {
-								Ext.MessageBox.show({
-									title: _('error'),
-									msg: message,
-									buttons: Ext.MessageBox.OK,
-									fn: function(btn) {
-										MODx.form.Handler.showError = oldFn;
-									}
-								});
-							}
-						};
+						var message = (r && (r.message || (r.data && r.data.message)))
+							? (r.message || r.data.message)
+							: _('error');
+						MODx.msg.hide();
+						Ext.MessageBox.show({
+							title: _('error'),
+							msg: message,
+							buttons: Ext.MessageBox.OK
+						});
 					}
 					,scope: this
 				}
 			}
 		});
-	},
-	removeItem: function () {
-		var ids = this._getSelectedIds();
-		if (!ids.length) {
-			return false;
-		}
-		MODx.msg.confirm({
-			title: _('admintools_item_remove'),
-			text: _('admintools_item_remove_confirm'),
-			url: this.config.url,
-			params: {
-				action: 'mgr/lastedited/remove',
-				ids: Ext.util.JSON.encode(ids)
-			},
-			listeners: {
-				success: {
-					fn: function (r) {
-						this.refresh();
-					}, scope: this
-				}
-			}
-		});
-		return true;
 	},
 	onClick: function (e) {
 		var elem = e.getTarget();

@@ -16,6 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: JS syntax check
+        run: |
+          node --check assets/components/admintools/js/mgr/elementlog.js
+          node --check assets/components/admintools/js/mgr/templates.js
+          node --check assets/components/admintools/js/mgr/notes.js
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:

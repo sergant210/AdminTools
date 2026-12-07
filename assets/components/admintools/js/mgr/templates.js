@@ -30,7 +30,8 @@ AdminTools.grid.TemplResources = function (config) {
 		},
 		paging: true,
 		remoteSort: true,
-		autoHeight: true
+		autoHeight: true,
+		tbar: this.getTopBar(config)
 	});
 	AdminTools.grid.TemplResources.superclass.constructor.call(this, config);
 };
@@ -85,9 +86,13 @@ Ext.extend(AdminTools.grid.TemplResources, MODx.grid.Grid, {
 	getTopBar: function (config) {
 		return [{
 			text: '<i class="icon icon-plus"></i>&nbsp;' + _('admintools_create'),
-			handler: this.createResource(),
+			handler: this.createResource,
 			scope: this
 		}];
+	},
+
+	createResource: function () {
+		MODx.loadPage('resource/create', 'template=' + MODx.request.id);
 	}
 
 });
