@@ -591,13 +591,267 @@ class AdminTools
 
     /**
      * @param string $uri
+     * @return bool
      */
     public function createResourceCache($uri = '/')
     {
-        $siteUrl = $this->modx->getOption('site_url');
-        /** @var modRestCurlClient $client */
-        $client = $this->modx->getService('rest.modRestCurlClient');
-        $client->request($siteUrl, $uri, 'POST');
+        try {
+            $siteUrl = (string)$this->modx->getOption('site_url');
+            $url = $this->buildCacheWarmupUrl($siteUrl, (string)$uri);
+            if ($url === '') {
+                $this->logCacheWarmupError($url, 'empty site_url/uri');
+                return false;
+            }
+
+            $result = $this->requestUrl($url, 'POST', array(), 10);
+            if (!empty($result['success'])) {
+                return true;
+            }
+            $this->logCacheWarmupError($url, $result['message'] ?? 'unknown error');
+        } catch (Throwable $e) {
+            $this->logCacheWarmupError(isset($url) ? $url : '', $e->getMessage());
+        } catch (Exception $e) { // @phpstan-ignore-line
+            $this->logCacheWarmupError(isset($url) ? $url : '', $e->getMessage());
+        }
+
+        return false;
+    }
+
+    /**
+     * @param string $url
+     * @param string $method
+     * @param array $options
+     * @param int $timeout
+     * @return array{success:bool,code:int,message:string}
+     */
+    protected function requestUrl($url, $method = 'POST', array $options = array(), $timeout = 10)
+    {
+        $method = strtoupper((string)$method);
+        $timeout = (int)$timeout > 0 ? (int)$timeout : 10;
+
+        // MODX 3: HTTP service (when available)
+        if (isset($this->modx->services) && is_object($this->modx->services) && method_exists($this->modx->services, 'has')) {
+            foreach (array('http', 'http_client', 'client') as $serviceName) {
+                try {
+                    if ($this->modx->services->has($serviceName)) {
+                        $client = $this->modx->services->get($serviceName);
+                        $result = $this->requestViaModx3HttpClient($client, $url, $method, $options, $timeout);
+                        if (is_array($result)) {
+                            return $result;
+                        }
+                    }
+                } catch (Throwable $e) {
+                    // try next transport
+                } catch (Exception $e) { // @phpstan-ignore-line
+                    // try next transport
+                }
+            }
+        }
+
+        // MODX 2: legacy rest client
+        try {
+            $client = $this->modx->getService('rest.modRestCurlClient');
+            if (is_object($client) && method_exists($client, 'request')) {
+                $parts = $this->splitUrlForRestClient($url);
+                $response = $client->request($parts['host'], $parts['path'], $method, $options['params'] ?? array());
+                $code = 0;
+                if (is_object($response) && isset($response->responseInfo['http_code'])) {
+                    $code = (int)$response->responseInfo['http_code'];
+                } elseif (is_array($response) && isset($response['code'])) {
+                    $code = (int)$response['code'];
+                }
+                $ok = $code >= 200 && $code < 400;
+                return array(
+                    'success' => $ok,
+                    'code' => $code,
+                    'message' => $ok ? 'OK' : ('HTTP status ' . $code),
+                );
+            }
+        } catch (Throwable $e) {
+            // fallback below
+        } catch (Exception $e) { // @phpstan-ignore-line
+            // fallback below
+        }
+
+        if (function_exists('curl_init')) {
+            return $this->requestViaCurl($url, $method, $options, $timeout);
+        }
+
+        return $this->requestViaStream($url, $method, $options, $timeout);
+    }
+
+    /**
+     * @param mixed $client
+     * @param string $url
+     * @param string $method
+     * @param array $options
+     * @param int $timeout
+     * @return array|null
+     */
+    protected function requestViaModx3HttpClient($client, $url, $method, array $options, $timeout)
+    {
+        if (!is_object($client)) {
+            return null;
+        }
+
+        // Guzzle-like client
+        if (method_exists($client, 'request')) {
+            $response = $client->request($method, $url, array_merge(array(
+                'timeout' => $timeout,
+                'http_errors' => false,
+            ), $options));
+            $code = is_object($response) && method_exists($response, 'getStatusCode') ? (int)$response->getStatusCode() : 0;
+            $ok = $code >= 200 && $code < 400;
+            return array('success' => $ok, 'code' => $code, 'message' => $ok ? 'OK' : ('HTTP status ' . $code));
+        }
+
+        // Simple fetch-like API
+        if (method_exists($client, 'fetch')) {
+            $response = $client->fetch($url, array('method' => $method, 'timeout' => $timeout) + $options);
+            $code = is_array($response) && isset($response['code']) ? (int)$response['code'] : 0;
+            $ok = $code >= 200 && $code < 400;
+            return array('success' => $ok, 'code' => $code, 'message' => $ok ? 'OK' : ('HTTP status ' . $code));
+        }
+
+        return null;
+    }
+
+    /**
+     * @param string $url
+     * @param string $method
+     * @param array $options
+     * @param int $timeout
+     * @return array{success:bool,code:int,message:string}
+     */
+    protected function requestViaCurl($url, $method, array $options, $timeout)
+    {
+        $ch = curl_init();
+        if ($ch === false) {
+            return array('success' => false, 'code' => 0, 'message' => 'curl_init failed');
+        }
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(5, $timeout));
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $method);
+        curl_setopt($ch, CURLOPT_NOBODY, $method === 'HEAD');
+        curl_setopt($ch, CURLOPT_USERAGENT, 'AdminTools cache warmup');
+        if (!empty($options['headers']) && is_array($options['headers'])) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $options['headers']);
+        }
+        $body = curl_exec($ch);
+        $error = curl_error($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($body === false || $error !== '') {
+            return array('success' => false, 'code' => $code, 'message' => $error !== '' ? $error : 'curl request failed');
+        }
+        $ok = $code >= 200 && $code < 400;
+        return array('success' => $ok, 'code' => $code, 'message' => $ok ? 'OK' : ('HTTP status ' . $code));
+    }
+
+    /**
+     * @param string $url
+     * @param string $method
+     * @param array $options
+     * @param int $timeout
+     * @return array{success:bool,code:int,message:string}
+     */
+    protected function requestViaStream($url, $method, array $options, $timeout)
+    {
+        $headers = "User-Agent: AdminTools cache warmup\r\n";
+        if (!empty($options['headers']) && is_array($options['headers'])) {
+            $headers .= implode("\r\n", $options['headers']) . "\r\n";
+        }
+        $context = stream_context_create(array(
+            'http' => array(
+                'method' => $method,
+                'timeout' => $timeout,
+                'ignore_errors' => true,
+                'header' => $headers,
+            ),
+        ));
+        $result = @file_get_contents($url, false, $context);
+        $code = 0;
+        $responseHeaders = array();
+        if (function_exists('http_get_last_response_headers')) {
+            $responseHeaders = (array)http_get_last_response_headers();
+        } else {
+            $legacyHeaderVar = 'http_response_header';
+            if (isset($$legacyHeaderVar) && is_array($$legacyHeaderVar)) {
+                $responseHeaders = $$legacyHeaderVar;
+            }
+        }
+        if (isset($responseHeaders[0]) && preg_match('/\s(\d{3})\s/', (string)$responseHeaders[0], $m)) {
+            $code = (int)$m[1];
+        }
+        if ($result === false && $code === 0) {
+            $error = error_get_last();
+            return array('success' => false, 'code' => 0, 'message' => $error['message'] ?? 'HTTP request failed');
+        }
+        $ok = $code >= 200 && $code < 400;
+        return array('success' => $ok, 'code' => $code, 'message' => $ok ? 'OK' : ('HTTP status ' . $code));
+    }
+
+    /**
+     * @param string $siteUrl
+     * @param string $uri
+     * @return string
+     */
+    protected function buildCacheWarmupUrl($siteUrl, $uri)
+    {
+        $siteUrl = trim($siteUrl);
+        if ($siteUrl === '') {
+            return '';
+        }
+        $parts = parse_url($siteUrl);
+        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return '';
+        }
+        $base = $parts['scheme'] . '://' . $parts['host'];
+        if (!empty($parts['port'])) {
+            $base .= ':' . $parts['port'];
+        }
+        $basePath = isset($parts['path']) ? rtrim($parts['path'], '/') : '';
+        $uri = '/' . ltrim($uri, '/');
+        return $base . $basePath . $uri;
+    }
+
+    /**
+     * @param string $url
+     * @return array{host:string,path:string}
+     */
+    protected function splitUrlForRestClient($url)
+    {
+        $parts = parse_url($url);
+        $host = '';
+        $path = '/';
+        if (is_array($parts)) {
+            if (!empty($parts['scheme']) && !empty($parts['host'])) {
+                $host = $parts['scheme'] . '://' . $parts['host'];
+                if (!empty($parts['port'])) {
+                    $host .= ':' . $parts['port'];
+                }
+            }
+            $path = ($parts['path'] ?? '/') ?: '/';
+            if (!empty($parts['query'])) {
+                $path .= '?' . $parts['query'];
+            }
+        }
+        return array('host' => $host, 'path' => $path);
+    }
+
+    /**
+     * @param string $url
+     * @param string $reason
+     * @return void
+     */
+    protected function logCacheWarmupError($url, $reason)
+    {
+        $level = defined('modX::LOG_LEVEL_WARN') ? modX::LOG_LEVEL_WARN : 2;
+        $this->modx->log($level, '[AdminTools] Resource cache warmup failed for ' . $url . ': ' . $reason);
     }
 
     /**

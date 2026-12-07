@@ -270,13 +270,6 @@
         {
             "rule": "legacy-short-class-api",
             "file": "core/components/admintools/services/admintools.class.php",
-            "contains": "/** @var modRestCurlClient $client */",
-            "issue": "#34",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
-            "file": "core/components/admintools/services/admintools.class.php",
             "contains": "$client = $this->modx->getService('rest.modRestCurlClient');",
             "issue": "#34",
             "note": "Known MODX 2 legacy debt; migrate in milestone 1"
