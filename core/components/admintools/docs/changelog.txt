@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.16.0-pl]
+
 ### Added
 - Added ADR 0001 documenting the proposed MODX 2.8.x / MODX 3.x compatibility strategy, versioning, and release artifact rules [#35].
 
 ### Fixed
+- Added MODX 3 (Revolution 3.2.x) compatibility while keeping MODX 2.8.x support (package install/bootstrap, model, connector, cache warmup, class compatibility) [#21] [#30].
 - Made build/bootstrap scripts compatible with MODX 2 and MODX 3 (shared bootstrap, no legacy modx.class.php/modAction build coupling) [#41].
 - Fixed resolver schema path to use package model path and made transport resolvers xPDOTransport-compatible for MODX 3 installs/upgrades [#41].
 - Made setup/package resolver safe on MODX 3 (no fatal when provider missing, MODX 2/3 transport class resolution, non-blocking optional dependency install) [#45].
