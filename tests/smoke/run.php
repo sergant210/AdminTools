@@ -1,0 +1,376 @@
+<?php
+/**
+ * AdminTools smoke test for MODX 2/3.
+ *
+ * Usage:
+ *   php tests/smoke/run.php --modx=/path/to/modx --url=http://127.0.0.1:8080 \
+ *     --package=/path/to/admintools.transport.zip [--upgrade-from=/path/to/old.transport.zip] \
+ *     --user=admin --password=AdminAdmin1
+ *
+ * Exit code: 0 on success, 1 on any failure.
+ */
+
+declare(strict_types=1);
+
+$opts = getopt('', ['modx:', 'url:', 'package:', 'upgrade-from::', 'user:', 'password:', 'help']);
+if (isset($opts['help']) || empty($opts['modx']) || empty($opts['url']) || empty($opts['package'])) {
+    fwrite(STDERR, "Usage: php tests/smoke/run.php --modx=PATH --url=URL --package=FILE [--upgrade-from=FILE] --user=USER --password=PASS\n");
+    exit(2);
+}
+
+$modxBase = rtrim((string)$opts['modx'], '/') . '/';
+$baseUrl = rtrim((string)$opts['url'], '/');
+$packageFile = (string)$opts['package'];
+$upgradeFrom = isset($opts['upgrade-from']) ? (string)$opts['upgrade-from'] : '';
+$username = (string)($opts['user'] ?? 'admin');
+$password = (string)($opts['password'] ?? 'AdminAdmin1');
+
+$failures = [];
+$checks = 0;
+
+function ok(string $name, bool $cond, string $details = ''): void {
+    global $failures, $checks;
+    $checks++;
+    if ($cond) {
+        echo "[PASS] {$name}\n";
+        return;
+    }
+    $failures[] = $name . ($details ? ': ' . $details : '');
+    echo "[FAIL] {$name}" . ($details ? " ({$details})" : '') . "\n";
+}
+
+function containsAny(string $haystack, array $needles): array {
+    $found = [];
+    foreach ($needles as $needle) {
+        if ($needle !== '' && stripos($haystack, $needle) !== false) {
+            $found[] = $needle;
+        }
+    }
+    return $found;
+}
+
+function readLog(string $path): string {
+    if (!is_file($path)) {
+        return '';
+    }
+    $data = file_get_contents($path);
+    return is_string($data) ? $data : '';
+}
+
+function logSlice(string $path, int $offset): string {
+    clearstatcache(true, $path);
+    if (!is_file($path)) {
+        return '';
+    }
+    $size = filesize($path);
+    if ($size === false || $size <= $offset) {
+        return '';
+    }
+    $fp = fopen($path, 'rb');
+    if ($fp === false) {
+        return '';
+    }
+    fseek($fp, $offset);
+    $data = stream_get_contents($fp);
+    fclose($fp);
+    return is_string($data) ? $data : '';
+}
+
+function httpRequest(string $url, string $method = 'GET', array $data = [], array $headers = [], string $cookieFile = ''): array {
+    $ch = curl_init($url);
+    $payload = $data ? http_build_query($data) : '';
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 5,
+        CURLOPT_TIMEOUT => 30,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_SSL_VERIFYHOST => 0,
+        CURLOPT_HEADER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_USERAGENT => 'AdminToolsSmoke/1.0',
+    ]);
+    if ($cookieFile !== '') {
+        curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieFile);
+        curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieFile);
+    }
+    if (strtoupper($method) === 'POST') {
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+    }
+    $raw = curl_exec($ch);
+    $err = curl_error($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $headerSize = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+    curl_close($ch);
+    $rawStr = is_string($raw) ? $raw : '';
+    $respHeaders = substr($rawStr, 0, $headerSize);
+    $body = substr($rawStr, $headerSize);
+    return ['code' => $code, 'headers' => $respHeaders, 'body' => $body, 'error' => $err, 'url' => $url];
+}
+
+function findManagerUrl(string $baseUrl, string $modxBase): string {
+    $candidates = ['manager/', 'adm/', 'backend/'];
+    foreach ($candidates as $candidate) {
+        if (is_dir($modxBase . $candidate)) {
+            return rtrim($baseUrl, '/') . '/' . $candidate;
+        }
+    }
+    return rtrim($baseUrl, '/') . '/manager/';
+}
+
+function ensurePackageInCore(string $packageFile, string $modxBase): string {
+    if (!is_file($packageFile)) {
+        throw new RuntimeException('Package file not found: ' . $packageFile);
+    }
+    $packagesDir = $modxBase . 'core/packages/';
+    if (!is_dir($packagesDir) && !mkdir($packagesDir, 0777, true) && !is_dir($packagesDir)) {
+        throw new RuntimeException('Cannot create packages dir: ' . $packagesDir);
+    }
+    $target = $packagesDir . basename($packageFile);
+    if (realpath($packageFile) !== realpath($target)) {
+        if (!copy($packageFile, $target)) {
+            throw new RuntimeException('Cannot copy package to ' . $target);
+        }
+    }
+    return basename($target);
+}
+
+function modxBootstrap(string $modxBase): array {
+    $config = $modxBase . 'config.core.php';
+    if (!is_file($config)) {
+        throw new RuntimeException('config.core.php not found in ' . $modxBase);
+    }
+    require_once $config;
+    if (!defined('MODX_CORE_PATH')) {
+        throw new RuntimeException('MODX_CORE_PATH is not defined after config.core.php');
+    }
+    $modx2 = MODX_CORE_PATH . 'model/modx/modx.class.php';
+    $modx3 = MODX_CORE_PATH . 'vendor/autoload.php';
+    if (is_file($modx3) && !is_file($modx2)) {
+        require_once $modx3;
+        if (!class_exists('MODX\\Revolution\\modX')) {
+            throw new RuntimeException('MODX 3 modX class not found');
+        }
+        $modx = new \MODX\Revolution\modX();
+        $version = 3;
+    } else {
+        if (!is_file($modx2)) {
+            // MODX 3 may still have model path in some builds; try vendor
+            if (is_file($modx3)) {
+                require_once $modx3;
+            }
+        }
+        if (is_file($modx2)) {
+            require_once $modx2;
+            $modx = new modX();
+            $version = 2;
+        } elseif (class_exists('MODX\\Revolution\\modX')) {
+            $modx = new \MODX\Revolution\modX();
+            $version = 3;
+        } else {
+            throw new RuntimeException('Cannot bootstrap MODX: no modx.class.php and no MODX\\Revolution\\modX');
+        }
+    }
+    $modx->initialize('mgr');
+    $modx->getService('error', $version === 3 ? 'MODX\\Revolution\\Error\\modError' : 'error.modError');
+    $modx->setLogLevel($version === 3 ? \xPDO\xPDO::LOG_LEVEL_INFO : xPDO::LOG_LEVEL_INFO);
+    $modx->setLogTarget('ECHO');
+    return [$modx, $version];
+}
+
+function installPackageCli($modx, int $version, string $modxBase, string $packageFile): array {
+    $signature = ensurePackageInCore($packageFile, $modxBase);
+    $providerClass = $version === 3 ? 'MODX\\Revolution\\Transport\\modTransportProvider' : 'transport.modTransportProvider';
+    $packageClass = $version === 3 ? 'MODX\\Revolution\\Transport\\modTransportPackage' : 'transport.modTransportPackage';
+
+    $provider = $modx->getObject($providerClass, 1);
+    if (!$provider) {
+        // try any provider
+        $provider = $modx->getObject($providerClass, []);
+    }
+    if (!$provider) {
+        return [false, 'No transport provider found'];
+    }
+
+    // Remove existing package with same signature to make deterministic.
+    $existing = $modx->getObject($packageClass, ['signature' => str_replace('.transport.zip', '', $signature)]);
+    if ($existing) {
+        $existing->remove();
+    }
+
+    $package = $provider->transfer($signature, null, ['location' => $modxBase . 'core/packages/']);
+    if (!$package) {
+        // fallback: add package manually
+        $package = $modx->newObject($packageClass);
+        if ($package) {
+            $package->set('signature', str_replace('.transport.zip', '', $signature));
+            $package->set('state', 1);
+            $package->set('workspace', 1);
+            $package->set('provider', $provider->get('id'));
+            $package->set('source', $signature);
+            $saved = $package->save();
+            if (!$saved) {
+                return [false, 'Could not save package'];
+            }
+        }
+    }
+    if (!$package) {
+        return [false, 'Could not transfer/add package ' . $signature];
+    }
+    $installed = $package->install();
+    return [$installed ? true : false, $installed ? 'installed' : 'install() returned false'];
+}
+
+try {
+    [$modx, $major] = modxBootstrap($modxBase);
+    ok('MODX bootstrap', true, 'major=' . $major);
+
+    $cachePath = MODX_CORE_PATH . 'cache/';
+    if (class_exists('xPDO\\xPDO')) {
+        $cachePath = (string)$modx->getOption(\xPDO\xPDO::OPT_CACHE_PATH, null, $cachePath);
+    } elseif (defined('xPDO::OPT_CACHE_PATH')) {
+        $cachePath = (string)$modx->getOption(constant('xPDO::OPT_CACHE_PATH'), null, $cachePath);
+    }
+    $logPath = rtrim($cachePath, '/') . '/logs/error.log';
+    if (!is_file($logPath)) {
+        $logPath = MODX_CORE_PATH . 'cache/logs/error.log';
+    }
+    $logOffset = is_file($logPath) ? (int)filesize($logPath) : 0;
+
+    if ($upgradeFrom !== '') {
+        [$upOk, $upMsg] = installPackageCli($modx, $major, $modxBase, $upgradeFrom);
+        ok('Install previous package (upgrade baseline)', $upOk, $upMsg);
+    }
+
+    [$instOk, $instMsg] = installPackageCli($modx, $major, $modxBase, $packageFile);
+    ok('Install current package', $instOk, $instMsg);
+
+    $newLog = logSlice($logPath, $logOffset);
+    $bad = containsAny($newLog, ['Fatal error', 'PHP Fatal', 'modcachemanager.class.php', "Class 'modNamespace' not found", "Class 'modSystemSetting' not found"]);
+    ok('No fatal/AdminTools bootstrap errors in MODX log during install', count($bad) === 0, implode(', ', $bad));
+
+    // basic service boot
+    $servicePath = MODX_CORE_PATH . 'components/admintools/services/admintools.class.php';
+    ok('AdminTools service file exists', is_file($servicePath), $servicePath);
+    if (is_file($servicePath)) {
+        require_once $servicePath;
+        $svc = new AdminTools($modx);
+        ok('AdminTools service instantiates', $svc instanceof AdminTools);
+    }
+} catch (Throwable $e) {
+    ok('Smoke bootstrap/install', false, $e->getMessage());
+    echo "FATAL: " . $e->getMessage() . "\n";
+    echo "\nChecks: {$checks}, Failures: " . count($failures) . "\n";
+    exit(1);
+}
+
+// HTTP checks
+$managerUrl = findManagerUrl($baseUrl, $modxBase);
+$cookieFile = tempnam(sys_get_temp_dir(), 'at-smoke-');
+$login = httpRequest($managerUrl, 'GET', [], [], $cookieFile);
+ok('Manager page reachable', $login['code'] >= 200 && $login['code'] < 500 && $login['error'] === '', 'code=' . $login['code'] . ' err=' . $login['error']);
+
+// Login via connector/security/login (works for MODX 2 and 3)
+$loginUrl = rtrim($baseUrl, '/') . '/connectors/security/login.php';
+$loginPost = httpRequest($loginUrl, 'POST', [
+    'username' => $username,
+    'password' => $password,
+    'login_context' => 'mgr',
+    'rememberme' => 0,
+], [], $cookieFile);
+$loginJson = json_decode($loginPost['body'], true);
+$loginOk = $loginPost['code'] >= 200 && $loginPost['code'] < 500;
+ok('Manager login endpoint responds', $loginOk, 'code=' . $loginPost['code'] . ' err=' . $loginPost['error'] . ' body=' . substr(trim($loginPost['body']), 0, 120));
+$loginSuccess = is_array($loginJson) && (!empty($loginJson['success']) || !empty($loginJson['object']));
+if (is_array($loginJson)) {
+    ok('Manager login returns success', $loginSuccess, 'body=' . substr(trim($loginPost['body']), 0, 160));
+}
+if (!$loginSuccess) {
+    echo "Login failed; skipping connector smoke checks.\n";
+    echo "\nChecks: {$checks}, Failures: " . count($failures) . "\n";
+    exit(1);
+}
+
+$managerHome = httpRequest($managerUrl, 'GET', [], [], $cookieFile);
+$managerBad = containsAny($managerHome['body'], ['Fatal error', 'Parse error', 'modcachemanager.class.php']);
+$managerLog = containsAny(logSlice($logPath, $logOffset), ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php', 'PHP Warning', 'PHP Deprecated', 'Deprecated']);
+ok('Manager home has no fatal markers', $managerHome['code'] >= 200 && $managerHome['code'] < 500 && count($managerBad) === 0, 'code=' . $managerHome['code'] . ' markers=' . implode(',', $managerBad));
+ok('No fatal/warning/deprecated markers in MODX log after manager load', count($managerLog) === 0, implode(', ', $managerLog));
+
+// connector processors
+$connector = rtrim($baseUrl, '/') . '/assets/components/admintools/connector.php';
+$checksList = [
+    // notes
+    ['mgr/notes/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/notes/get', 'GET', ['id' => 0], false],
+    ['mgr/notes/add', 'POST', ['title' => 'smoke', 'text' => 'smoke', 'private' => 0], false],
+    ['mgr/notes/update', 'POST', ['id' => 0, 'title' => 'smoke', 'text' => 'smoke'], false],
+    ['mgr/notes/updatetext', 'POST', ['id' => 0, 'text' => 'smoke'], false],
+    ['mgr/notes/export', 'GET', [], false],
+    ['mgr/notes/download', 'GET', [], false],
+    ['mgr/notes/remove', 'POST', ['id' => 0], false],
+    ['mgr/notes/upload', 'POST', ['content' => ''], false],
+    // favorites
+    ['mgr/favorites/savestate', 'POST', ['type' => 'template', 'state' => 0], true],
+    ['mgr/favorites/add', 'POST', ['type' => 'template', 'id' => 0], false],
+    ['mgr/favorites/remove', 'POST', ['type' => 'template', 'id' => 0], false],
+    // permissions
+    ['mgr/permissions/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/permissions/get', 'GET', ['id' => 0], false],
+    ['mgr/permissions/getprincipals', 'GET', ['type' => 'user', 'query' => ''], false],
+    ['mgr/permissions/add', 'POST', ['principal' => 0, 'principal_type' => 'usr', 'rid' => 0, 'status' => 1], false],
+    ['mgr/permissions/update', 'POST', ['id' => 0, 'status' => 1], false],
+    ['mgr/permissions/remove', 'POST', ['id' => 0], false],
+    // elements / logs
+    ['mgr/element/getnodes', 'GET', ['id' => 'root'], false],
+    ['mgr/element/sort', 'POST', ['data' => '[]'], false],
+    ['mgr/element/remove', 'POST', ['id' => 0, 'type' => 'template'], false],
+    ['mgr/lastedited/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/lastedited/verify', 'GET', ['classKey' => 'modTemplate', 'id' => 0], false],
+    // resources / settings
+    ['mgr/resources/getlist', 'GET', ['start' => 0, 'limit' => 20, 'template' => 0], false],
+    ['mgr/systemsettings/savestate', 'POST', ['namespace' => 'core', 'area' => ''], false],
+    // system
+    ['mgr/system/lock', 'POST', [], true],
+    ['mgr/system/unlock', 'POST', ['admintools_action' => 'unlock', 'unlock_code' => $password], true],
+    // plugins
+    ['mgr/plugins/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/plugins/getevents', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/plugins/getplugins', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/plugins/bind', 'POST', ['event' => '', 'plugin' => 0], false],
+    ['mgr/plugins/unbind', 'POST', ['event' => '', 'plugin' => 0], false],
+    ['mgr/plugins/create', 'POST', ['name' => 'smoke_test_plugin_' . time(), 'category' => 0], false],
+    ['mgr/plugins/updatefromgrid', 'POST', ['data' => '{}'], false],
+];
+foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
+    $params['action'] = $action;
+    $url = $connector . '?' . http_build_query(['action' => $action]);
+    $resp = strtoupper($method) === 'POST'
+        ? httpRequest($url, 'POST', $params, [], $cookieFile)
+        : httpRequest($connector . '?' . http_build_query($params), 'GET', [], [], $cookieFile);
+    $body = $resp['body'];
+    $json = json_decode($body, true);
+    $isJson = is_array($json);
+    $success = $isJson && !empty($json['success']);
+    $fatal = containsAny($body, ['Fatal error', 'Parse error', 'modcachemanager.class.php', 'Uncaught Error', 'Call to undefined', 'Cannot declare class']);
+    $badLog = containsAny(logSlice($logPath, $logOffset), ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php', 'PHP Warning', 'PHP Deprecated', 'Deprecated']);
+    $ok = $resp['error'] === '' && count($fatal) === 0 && $isJson && count($badLog) === 0;
+    if ($expectSuccess) {
+        $ok = $ok && $success;
+    }
+    ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', $fatal) . ' log=' . implode(',', $badLog) . ' body=' . substr(trim($body), 0, 120));
+}
+
+if ($cookieFile && is_file($cookieFile)) {
+    @unlink($cookieFile);
+}
+
+echo "\nChecks: {$checks}, Failures: " . count($failures) . "\n";
+if ($failures) {
+    echo "Failed checks:\n - " . implode("\n - ", $failures) . "\n";
+    exit(1);
+}
+echo "SMOKE OK\n";
+exit(0);
