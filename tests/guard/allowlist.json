@@ -10,13 +10,6 @@
         },
         {
             "rule": "legacy-short-class-api",
-            "file": "_build/resolvers/resolve.setup.php",
-            "contains": "/* @var modX $modx */",
-            "issue": "#45",
-            "note": "Known MODX 2 legacy debt; migrate in milestone 1"
-        },
-        {
-            "rule": "legacy-short-class-api",
             "file": "_build/resolvers/resolve.tables.php",
             "contains": "/** @var modX $modx */",
             "issue": "#45",

@@ -1,13 +1,19 @@
 <?php
 
-/*---------------------------------*/
 if (!function_exists('installPackage')) {
-    function installPackage($packageName) {
+    function installPackage($packageName, $providerClass, $packageClass) {
         global $modx;
 
-        /* @var modTransportProvider $provider */
-        if (!$provider = $modx->getObject('transport.modTransportProvider', array('service_url:LIKE' => '%simpledream.ru%', 'OR:service_url:LIKE' => '%modstore.pro%'))) {
-            $provider = $modx->getObject('transport.modTransportProvider', 1);
+        /** @var object|null $provider */
+        $provider = $modx->getObject($providerClass, array('service_url:LIKE' => '%simpledream.ru%', 'OR:service_url:LIKE' => '%modstore.pro%'));
+        if (!$provider) {
+            $provider = $modx->getObject($providerClass, 1);
+        }
+        if (!$provider) {
+            return array(
+                'success' => 0,
+                'message' => "Could not find a transport provider for <b>{$packageName}</b>; skipping automatic install.",
+            );
         }
 
         $modx->getVersionData();
@@ -18,73 +24,81 @@ if (!function_exists('installPackage')) {
             'query' => $packageName
         ));
 
-        if (!empty($response)) {
-            $foundPackages = simplexml_load_string($response->response);
-            foreach ($foundPackages as $foundPackage) {
-                /* @var modTransportPackage $foundPackage */
-                if ($foundPackage->name == $packageName) {
-                    $sig = explode('-', $foundPackage->signature);
-                    $versionSignature = explode('.', $sig[1]);
-                    $url = $foundPackage->location;
-
-                    if (!downloadPackage($url, $modx->getOption('core_path') . 'packages/' . $foundPackage->signature . '.transport.zip')) {
-                        return array(
-                            'success' => 0,
-                            'message' => "Could not download package <b>{$packageName}</b>.",
-                        );
-                    }
-
-                    /* add in the package as an object so it can be upgraded */
-                    /** @var modTransportPackage $package */
-                    $package = $modx->newObject('transport.modTransportPackage');
-                    $package->set('signature', $foundPackage->signature);
-                    $package->fromArray(array(
-                        'created' => date('Y-m-d h:i:s'),
-                        'updated' => null,
-                        'state' => 1,
-                        'workspace' => 1,
-                        'provider' => $provider->id,
-                        'source' => $foundPackage->signature . '.transport.zip',
-                        'package_name' => $packageName,
-                        'version_major' => $versionSignature[0],
-                        'version_minor' => !empty($versionSignature[1]) ? $versionSignature[1] : 0,
-                        'version_patch' => !empty($versionSignature[2]) ? $versionSignature[2] : 0,
-                    ));
-
-                    if (!empty($sig[2])) {
-                        $r = preg_split('/([0-9]+)/', $sig[2], -1, PREG_SPLIT_DELIM_CAPTURE);
-                        if (is_array($r) && !empty($r)) {
-                            $package->set('release', $r[0]);
-                            $package->set('release_index', (isset($r[1]) ? $r[1] : '0'));
-                        }
-                        else {
-                            $package->set('release', $sig[2]);
-                        }
-                    }
-
-                    if ($package->save() && $package->install()) {
-                        return array(
-                            'success' => 1,
-                            'message' => "<b>{$packageName}</b> was successfully installed",
-                        );
-                    }
-                    else {
-                        return array(
-                            'success' => 0,
-                            'message' => "Could not save package <b>{$packageName}</b>",
-                        );
-                    }
-                    break;
-                }
-            }
-        }
-        else {
+        if (empty($response)) {
             return array(
                 'success' => 0,
                 'message' => "Could not find <b>{$packageName}</b> in MODX repository",
             );
         }
-        return true;
+
+        $foundPackages = simplexml_load_string($response->response);
+        if ($foundPackages === false) {
+            return array(
+                'success' => 0,
+                'message' => "Could not parse provider response for <b>{$packageName}</b>",
+            );
+        }
+
+        foreach ($foundPackages as $foundPackage) {
+            /** @var object $foundPackage */
+            if ((string)$foundPackage->name !== $packageName) {
+                continue;
+            }
+
+            $sig = explode('-', (string)$foundPackage->signature);
+            $versionSignature = explode('.', isset($sig[1]) ? $sig[1] : '0.0.0');
+            $url = (string)$foundPackage->location;
+
+            if (!downloadPackage($url, $modx->getOption('core_path') . 'packages/' . $foundPackage->signature . '.transport.zip')) {
+                return array(
+                    'success' => 0,
+                    'message' => "Could not download package <b>{$packageName}</b>.",
+                );
+            }
+
+            /** @var object $package */
+            $package = $modx->newObject($packageClass);
+            $package->set('signature', (string)$foundPackage->signature);
+            $package->fromArray(array(
+                'created' => date('Y-m-d h:i:s'),
+                'updated' => null,
+                'state' => 1,
+                'workspace' => 1,
+                'provider' => $provider->get('id'),
+                'source' => $foundPackage->signature . '.transport.zip',
+                'package_name' => $packageName,
+                'version_major' => (int)($versionSignature[0] ?? 0),
+                'version_minor' => (int)($versionSignature[1] ?? 0),
+                'version_patch' => (int)($versionSignature[2] ?? 0),
+            ));
+
+            if (!empty($sig[2])) {
+                $r = preg_split('/([0-9]+)/', $sig[2], -1, PREG_SPLIT_DELIM_CAPTURE);
+                if (is_array($r) && !empty($r)) {
+                    $package->set('release', $r[0]);
+                    $package->set('release_index', (isset($r[1]) ? $r[1] : '0'));
+                } else {
+                    $package->set('release', $sig[2]);
+                }
+            }
+
+            if ($package->save() && $package->install()) {
+                return array(
+                    'success' => 1,
+                    'message' => "<b>{$packageName}</b> was successfully installed",
+                );
+            }
+
+            return array(
+                'success' => 0,
+                'message' => "Could not save/install package <b>{$packageName}</b>",
+            );
+        }
+
+        return array(
+            'success' => 0,
+            'message' => "Could not find <b>{$packageName}</b> in MODX repository",
+        );
     }
 }
 
@@ -92,8 +106,7 @@ if (!function_exists('downloadPackage')) {
     function downloadPackage($src, $dst) {
         if (ini_get('allow_url_fopen')) {
             $file = @file_get_contents($src);
-        }
-        else {
+        } else {
             if (function_exists('curl_init')) {
                 $ch = curl_init();
                 curl_setopt($ch, CURLOPT_URL, $src);
@@ -108,44 +121,74 @@ if (!function_exists('downloadPackage')) {
 
                 $file = curl_exec($ch);
                 curl_close($ch);
-            }
-            else {
+            } else {
                 return false;
             }
         }
-        file_put_contents($dst, $file);
+        if ($file === false || $file === '') {
+            return false;
+        }
+        if (@file_put_contents($dst, $file) === false) {
+            return false;
+        }
 
-        return file_exists($dst);
+        return file_exists($dst) && filesize($dst) > 0;
     }
 }
-
 
 $success = false;
 $xPDOTransport = class_exists('xPDOTransport') ? 'xPDOTransport' : '\\xPDO\\Transport\\xPDOTransport';
 switch (@$options[$xPDOTransport::PACKAGE_ACTION]) {
     case $xPDOTransport::ACTION_INSTALL:
     case $xPDOTransport::ACTION_UPGRADE:
-        /* @var modX $modx */
+        /** @var object $modx */
         $modx = &$object->xpdo;
-        /* Checking and installing required packages */
+        $providerClass = class_exists('MODX\\Revolution\\Transport\\modTransportProvider')
+            ? 'MODX\\Revolution\\Transport\\modTransportProvider'
+            : 'transport.modTransportProvider';
+        $packageClass = class_exists('MODX\\Revolution\\Transport\\modTransportPackage')
+            ? 'MODX\\Revolution\\Transport\\modTransportPackage'
+            : 'transport.modTransportPackage';
+
+        /* Checking and installing optional packages */
         $packages = array(
             'pdoTools' => '2.1.0-pl',
         );
 
         foreach ($packages as $package_name => $version) {
-            $installed = $modx->getIterator('transport.modTransportPackage', array('package_name' => $package_name));
-            /** @var modTransportPackage $package */
+            $installed = $modx->getIterator($packageClass, array('package_name' => $package_name));
+            $needsInstall = true;
+            /** @var object $package */
             foreach ($installed as $package) {
-                if ($package->compareVersion($version, '<=')) {
+                if (method_exists($package, 'compareVersion')) {
+                    if ($package->compareVersion($version, '<=')) {
+                        $modx->log($modx::LOG_LEVEL_INFO, "Package <b>{$package_name}</b> is already installed (meets required version {$version}).");
+                        continue(2);
+                    }
+                    // Installed but below required version: try to upgrade.
+                    continue;
+                }
+
+                if ($package->get('installed')) {
+                    $modx->log($modx::LOG_LEVEL_WARN, "Package <b>{$package_name}</b> is installed, but version could not be verified automatically. Please ensure version {$version}+ is installed.");
                     continue(2);
                 }
             }
-            $modx->log(modX::LOG_LEVEL_INFO, "Trying to install <b>{$package_name}</b>. Please wait...");
-            $response = installPackage($package_name);
-            $level = $response['success']
-                ? modX::LOG_LEVEL_INFO
-                : modX::LOG_LEVEL_ERROR;
-            $modx->log($level, $response['message']);
+
+            if (!$needsInstall) {
+                continue;
+            }
+
+            $modx->log($modx::LOG_LEVEL_INFO, "Trying to install <b>{$package_name}</b> (optional dependency). Please wait...");
+            $response = installPackage($package_name, $providerClass, $packageClass);
+            $level = !empty($response['success'])
+                ? $modx::LOG_LEVEL_INFO
+                : $modx::LOG_LEVEL_WARN;
+            $message = $response['message'];
+            if (empty($response['success'])) {
+                $message .= " You can install/upgrade <b>{$package_name}</b> >= {$version} manually if needed.";
+            }
+            $modx->log($level, $message);
         }
 
         $success = true;

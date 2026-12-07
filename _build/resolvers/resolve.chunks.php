@@ -16,7 +16,7 @@ if ($object->xpdo) {
                     if (!empty($options['chunks'][$v]) && $chunk = $modx->getObject('modChunk', array('name' => $v))) {
                         $chunk->set('snippet', $options['chunks'][$v]);
                         $chunk->save();
-                        $modx->log(modX::LOG_LEVEL_INFO, 'Updated chunk "<b>' . $v . '</b>"');
+                        $modx->log($modx::LOG_LEVEL_INFO, 'Updated chunk "<b>' . $v . '</b>"');
                     }
                 }
             }

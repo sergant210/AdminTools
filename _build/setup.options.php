@@ -2,12 +2,13 @@
 
 $exists = $chunks = false;
 $output = null;
-switch ($options[xPDOTransport::PACKAGE_ACTION]) {
-	case xPDOTransport::ACTION_INSTALL:
+$xPDOTransport = class_exists('xPDOTransport') ? 'xPDOTransport' : '\xPDO\Transport\xPDOTransport';
+switch ($options[$xPDOTransport::PACKAGE_ACTION]) {
+	case $xPDOTransport::ACTION_INSTALL:
 		//$exists = $modx->getObject('transport.modTransportPackage', array('package_name' => 'pdoTools'));
 		break;
 
-	case xPDOTransport::ACTION_UPGRADE:
+	case $xPDOTransport::ACTION_UPGRADE:
 		//$exists = $modx->getObject('transport.modTransportPackage', array('package_name' => 'pdoTools'));
 		if (!empty($options['attributes']['chunks'])) {
 			$chunks = '<ul id="formCheckboxes" style="height:200px;overflow:auto;">';
@@ -23,7 +24,7 @@ switch ($options[xPDOTransport::PACKAGE_ACTION]) {
 		}
 		break;
 
-	case xPDOTransport::ACTION_UNINSTALL:
+	case $xPDOTransport::ACTION_UNINSTALL:
 		break;
 }
 
