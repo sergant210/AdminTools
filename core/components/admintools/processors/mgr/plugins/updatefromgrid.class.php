@@ -12,6 +12,11 @@ class adminToolsPriorityUpdateProcessor extends \AdminTools\Compat\modObjectProc
     /**
      * @return array|string
      */
+    public function initialize() {
+        $this->classKey = admintools_class($this->classKey);
+        return parent::initialize();
+    }
+
     public function process() {
         $priority = (int) $this->getProperty('priority');
         $id = (int) $this->getProperty('id');

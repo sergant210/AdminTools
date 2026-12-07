@@ -40,7 +40,7 @@ if ($AdminTools instanceof AdminTools) {
         case 'OnManagerPageInit':
             if (!$modx->user->isAuthenticated('mgr') && $modx->getOption('admintools_email_authorization', null, false)) {
                 $id = (int) $modx->getOption('admintools_loginform_resource');
-                if (!empty($id) && $modx->getCount('modResource', ['id' => $id, 'published' => 1, 'deleted' => 0])) {
+                if (!empty($id) && $modx->getCount(admintools_class('modResource'), ['id' => $id, 'published' => 1, 'deleted' => 0])) {
                     $url = $modx->makeUrl($id, '', '', 'full');
                     $modx->setOption('manager_login_url_alternate', $url);
                 }
@@ -138,7 +138,7 @@ if ($AdminTools instanceof AdminTools) {
                 && $modx->user->isAuthenticated('mgr')
                 && !$modx->user->isAuthenticated($modx->context->get('key')))
             {
-               $modx->user = $modx->newObject('modUser');
+               $modx->user = $modx->newObject(admintools_class('modUser'));
                 $modx->user->fromArray(['id' => 0, 'username' => $modx->getOption('default_username', '', '(anonymous)', true)], '', true);
             }
             break;

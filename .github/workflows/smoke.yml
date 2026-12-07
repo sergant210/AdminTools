@@ -173,11 +173,16 @@ jobs:
           if [ -f _packages/admintools-1.15.3-pl.transport.zip ]; then
             UPGRADE_ARG="--upgrade-from=_packages/admintools-1.15.3-pl.transport.zip"
           fi
+          ALIAS_OFF=""
+          if [ "${{ matrix.modx.label }}" = "modx3" ]; then
+            ALIAS_OFF="--alias-off"
+          fi
           php tests/smoke/run.php \
             --modx="${MODX_BASE_PATH}" \
             --url="${MODX_URL}" \
             --package="${PACKAGE}" \
             ${UPGRADE_ARG} \
+            ${ALIAS_OFF} \
             --user=admin --password=AdminAdmin1 | tee /tmp/smoke.log
 
       - name: Stop PHP server

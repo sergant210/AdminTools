@@ -13,11 +13,12 @@
 
 declare(strict_types=1);
 
-$opts = getopt('', ['modx:', 'url:', 'package:', 'upgrade-from::', 'user:', 'password:', 'help']);
+$opts = getopt('', ['modx:', 'url:', 'package:', 'upgrade-from::', 'user:', 'password:', 'alias-off', 'help']);
 if (isset($opts['help']) || empty($opts['modx']) || empty($opts['url']) || empty($opts['package'])) {
-    fwrite(STDERR, "Usage: php tests/smoke/run.php --modx=PATH --url=URL --package=FILE [--upgrade-from=FILE] --user=USER --password=PASS\n");
+    fwrite(STDERR, "Usage: php tests/smoke/run.php --modx=PATH --url=URL --package=FILE [--upgrade-from=FILE] [--alias-off] --user=USER --password=PASS\n");
     exit(2);
 }
+$aliasOff = isset($opts['alias-off']);
 
 $modxBase = rtrim((string)$opts['modx'], '/') . '/';
 $baseUrl = rtrim((string)$opts['url'], '/');
@@ -138,10 +139,49 @@ function ensurePackageInCore(string $packageFile, string $modxBase): string {
     return basename($target);
 }
 
-function modxBootstrap(string $modxBase): array {
+function patchAliasOffConfig(string $modxBase): array {
+    $patched = [];
+    $configCore = $modxBase . 'config.core.php';
+    $corePath = $modxBase . 'core/';
+    $configKey = defined('MODX_CONFIG_KEY') ? MODX_CONFIG_KEY : 'config';
+    if (is_file($configCore)) {
+        $contents = file_get_contents($configCore);
+        if (is_string($contents)) {
+            if (preg_match("/define\\('MODX_CORE_PATH'\\s*,\\s*'([^']+)'\\);/", $contents, $m)) {
+                $corePath = $m[1];
+            }
+            if (preg_match("/define\\('MODX_CONFIG_KEY'\\s*,\\s*'([^']+)'\\);/", $contents, $m)) {
+                $configKey = $m[1];
+            }
+        }
+    }
+    $paths = [
+        $corePath . 'config/' . $configKey . '.inc.php',
+        $modxBase . 'config.core.php',
+    ];
+    foreach (array_unique($paths) as $path) {
+        if (!is_file($path) || !is_writable($path)) continue;
+        $contents = file_get_contents($path);
+        if (!is_string($contents) || strpos($contents, '<?php') !== 0) continue;
+        if (strpos($contents, 'load_deprecated_global_class_aliases') !== false) {
+            $patched[] = $path . ' (already set)';
+            continue;
+        }
+        $line = "\n" . '$config_options = isset($config_options) && is_array($config_options) ? $config_options : array();' . "\n" . '$config_options["load_deprecated_global_class_aliases"] = false;' . "\n";
+        file_put_contents($path, '<?php' . $line . substr($contents, 5));
+        $patched[] = $path;
+    }
+    return $patched;
+}
+
+function modxBootstrap(string $modxBase, bool $aliasOff = false): array {
     $config = $modxBase . 'config.core.php';
     if (!is_file($config)) {
         throw new RuntimeException('config.core.php not found in ' . $modxBase);
+    }
+    $aliasOffPatched = [];
+    if ($aliasOff) {
+        $aliasOffPatched = patchAliasOffConfig($modxBase);
     }
     require_once $config;
     if (!defined('MODX_CORE_PATH')) {
@@ -249,8 +289,13 @@ function installPackageCli($modx, int $version, string $modxBase, string $packag
 }
 
 try {
-    [$modx, $major] = modxBootstrap($modxBase);
-    ok('MODX bootstrap', true, 'major=' . $major);
+    [$modx, $major] = modxBootstrap($modxBase, $aliasOff);
+    ok('MODX bootstrap', true, 'major=' . $major . ($aliasOff ? ' alias-off=1' : ''));
+    if ($aliasOff) {
+        $aliasConfig = $modx->getOption('load_deprecated_global_class_aliases');
+        $aliasOffOk = ($major >= 3) ? ($aliasConfig === false || $aliasConfig === '0' || $aliasConfig === 0) : true;
+        ok('Alias-off config active for MODX 3', $aliasOffOk, 'major=' . $major . ' config_value=' . var_export($aliasConfig, true));
+    }
 
     $cachePath = MODX_CORE_PATH . 'cache/';
     if (class_exists('xPDO\\xPDO')) {
@@ -513,7 +558,84 @@ if (isset($modx) && is_object($modx)) {
     }
 }
 
-// Best-effort cleanup: remove smoke plugin created by this run.
+// In-process alias-off/runtime checks (issue #42 / MODX 3 compat).
+if (isset($modx) && is_object($modx)) {
+    try {
+        $processorChecks = [
+            ['mgr/notes/getlist', ['start' => 0, 'limit' => 20]],
+            ['mgr/favorites/savestate', ['type' => 'template', 'state' => 0]],
+            ['mgr/permissions/getlist', ['start' => 0, 'limit' => 20]],
+            ['mgr/permissions/getprincipals', ['type' => 'user', 'query' => '']],
+            ['mgr/element/getnodes', ['id' => 'root']],
+            ['mgr/lastedited/getlist', ['start' => 0, 'limit' => 20]],
+            ['mgr/resources/getlist', ['start' => 0, 'limit' => 20, 'template' => 0]],
+            ['mgr/plugins/getlist', ['start' => 0, 'limit' => 20]],
+            ['mgr/plugins/getevents', ['start' => 0, 'limit' => 20]],
+            ['mgr/plugins/getplugins', ['start' => 0, 'limit' => 20]],
+        ];
+        foreach ($processorChecks as [$action, $props]) {
+            $before = is_file($logPath) ? (int)filesize($logPath) : 0;
+            $resp = $modx->runProcessor($action, $props, ['processors_path' => $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'processors/']);
+            $isResp = is_object($resp) && method_exists($resp, 'isError');
+            $badLog = [];
+            foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+                $l = (string)$line;
+                if ($l === '') continue;
+                if (containsAny($l, ['Fatal error', 'Uncaught Error', 'Class "mod', 'Class \'mod'])) $badLog[] = trim($l);
+            }
+            ok("In-process processor {$action} runs without fatal/class-alias error", $isResp && count($badLog) === 0, 'response=' . ($isResp ? ($resp->isError() ? 'error' : 'ok') : 'none') . ' log=' . implode(' | ', array_slice($badLog, 0, 2)));
+        }
+
+        // Plugin events smoke (AdminTools plugin should be installed and active).
+        $pluginClass = class_exists('MODX\\Revolution\\modPlugin') ? 'MODX\\Revolution\\modPlugin' : 'modPlugin';
+        $pluginEventClass = class_exists('MODX\\Revolution\\modPluginEvent') ? 'MODX\\Revolution\\modPluginEvent' : 'modPluginEvent';
+        $adminToolsPlugin = $modx->getObject($pluginClass, ['name' => 'AdminTools']);
+        ok('AdminTools plugin exists for event smoke', is_object($adminToolsPlugin));
+        if (is_object($adminToolsPlugin)) {
+            $events = ['OnManagerPageBeforeRender', 'OnDocFormPrerender', 'OnManagerAuthentication', 'OnManagerLoginFormRender'];
+            foreach ($events as $eventName) {
+                $before = is_file($logPath) ? (int)filesize($logPath) : 0;
+                $thrown = '';
+                try {
+                    $modx->event = new stdClass();
+                    $modx->event->name = $eventName;
+                    $modx->event->params = [];
+                    if ($eventName === 'OnDocFormPrerender') {
+                        $resource = $modx->newObject(class_exists('MODX\\Revolution\\modResource') ? 'MODX\\Revolution\\modResource' : 'modResource');
+                        if ($resource) {
+                            $resource->set('id', 0);
+                            $modx->event->params = ['mode' => 'upd', 'resource' => $resource, 'id' => 0];
+                        }
+                    }
+                    $pluginCode = (string)$adminToolsPlugin->get('plugincode');
+                    if ($pluginCode !== '') {
+                        // Ensure plugin code can run in isolated scope.
+                        $AdminTools = $modx->getService('admintools', 'AdminTools', $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'services/');
+                        $scriptProperties = $modx->event->params;
+                        eval('?>' . $pluginCode);
+                    }
+                } catch (Throwable $e) {
+                    $thrown = $e->getMessage();
+                } catch (Exception $e) {
+                    $thrown = $e->getMessage();
+                }
+                $badLog = [];
+                foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+                    $l = (string)$line;
+                    if ($l === '') continue;
+                    if (containsAny($l, ['Fatal error', 'Uncaught Error', 'Class "mod', 'Class \'mod'])) $badLog[] = trim($l);
+                }
+                ok("AdminTools plugin event {$eventName} executes without fatal/class-alias error", $thrown === '' && count($badLog) === 0, 'thrown=' . $thrown . ' log=' . implode(' | ', array_slice($badLog, 0, 2)));
+            }
+        }
+    } catch (Throwable $e) {
+        ok('Alias-off runtime smoke checks', false, $e->getMessage());
+    }
+}
+
+if ($cookieFile && is_file($cookieFile)) {
+    @unlink($cookieFile);
+}
 if (isset($modx) && is_object($modx)) {
     try {
         $pluginClass = class_exists('MODX\\Revolution\\modPlugin')

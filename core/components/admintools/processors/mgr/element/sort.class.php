@@ -67,6 +67,7 @@ class modElementSortProcessor extends \AdminTools\Compat\modProcessor {
 
                 $className = 'mod'.ucfirst($elKey[1]);
                 if ($className == 'modTv') $className = 'modTemplateVar';
+                $className = admintools_class($className);
 
                 /** @var modElement $element */
                 $element = $this->modx->getObject($className,$elKey[3]);
@@ -83,9 +84,9 @@ class modElementSortProcessor extends \AdminTools\Compat\modProcessor {
         foreach ($cdata as $categoryArray) {
             if ($categoryArray['type'] != 'category') continue;
             /** @var modCategory $category */
-            $category = $this->modx->getObject('modCategory',$categoryArray['id']);
+            $category = $this->modx->getObject(admintools_class('modCategory'),$categoryArray['id']);
             if ($category && $categoryArray['parent'] != $category->get('parent')) {
-				$exists = $this->modx->getCount('modCategory',array('category' => $category->get('category'), 'parent' => $categoryArray['parent'])) > 0;
+				$exists = $this->modx->getCount(admintools_class('modCategory'),array('category' => $category->get('category'), 'parent' => $categoryArray['parent'])) > 0;
 				if ($exists) return $this->modx->lexicon('category_err_ae');
 				
                 $category->set('parent',$categoryArray['parent']);
@@ -110,9 +111,9 @@ class modElementSortProcessor extends \AdminTools\Compat\modProcessor {
         foreach ($cdata as $item) {
             if (empty($item['class']) || empty($item['pk'])) continue;
 
-            if ($item['class'] == 'modCategory') {
+            if (in_array($item['class'], admintools_class_keys('modCategory'), true)) {
                 /** @var modCategory $category */
-                $category = $this->modx->getObject('modCategory',$item['pk']);
+                $category = $this->modx->getObject(admintools_class('modCategory'),$item['pk']);
                 if ($category) {
                     $category->set('parent',$item['category']);
                     $category->save();
