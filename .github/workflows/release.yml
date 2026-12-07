@@ -14,7 +14,7 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -64,7 +64,7 @@ jobs:
           cat release-notes.md
 
       - name: Upload release notes
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: release-notes.md
@@ -99,7 +99,7 @@ jobs:
           --health-retries=10
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -171,7 +171,7 @@ jobs:
           ls -la _packages/
 
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: admintools-package-${{ matrix.modx.label }}
           path: _packages/admintools-*-${{ matrix.modx.label }}.transport.zip
@@ -207,7 +207,7 @@ jobs:
           --health-retries=10
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -227,7 +227,7 @@ jobs:
         run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1:8080 modx_
 
       - name: Download built package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: admintools-package-${{ matrix.modx.label }}
           path: _packages
@@ -289,7 +289,7 @@ jobs:
 
       - name: Upload MODX logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-smoke-logs-${{ matrix.modx.label }}-${{ matrix.modx.version }}-php${{ matrix.php-version }}
           path: |
@@ -303,22 +303,22 @@ jobs:
     needs: [validate, smoke]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Download release notes
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: .
 
       - name: Download MODX 2 package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: admintools-package-modx2
           path: _packages
 
       - name: Download MODX 3 package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: admintools-package-modx3
           path: _packages

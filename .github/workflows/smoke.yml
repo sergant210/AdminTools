@@ -27,7 +27,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -79,7 +79,7 @@ jobs:
           PY
 
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: admintools-package
           path: _packages/admintools-*.transport.zip
@@ -116,7 +116,7 @@ jobs:
           --health-retries=10
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -136,7 +136,7 @@ jobs:
         run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1:8080 modx_
 
       - name: Download built package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: admintools-package
           path: _packages
@@ -194,7 +194,7 @@ jobs:
 
       - name: Upload MODX logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-logs-${{ matrix.modx.label }}-${{ matrix.modx.version }}-php${{ matrix.php-version }}
           path: |
