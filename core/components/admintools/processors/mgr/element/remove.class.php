@@ -6,7 +6,7 @@
  * @package modx
  * @subpackage processors.element
  */
-abstract class modElementRemoveProcessor extends modObjectRemoveProcessor {
+abstract class modElementRemoveProcessor extends \AdminTools\Compat\modObjectRemoveProcessor {
     public function cleanup() {
         $this->clearCache();
     }

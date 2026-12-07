@@ -10,6 +10,7 @@ if (!isset($modx) || !($modx instanceof \MODX\Revolution\modX)) {
 }
 
 $corePath = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/');
+require_once $corePath . 'services/compat.php';
 $loaded = $modx->addPackage('AdminTools\\Model', $corePath . 'src/', null, 'AdminTools\\');
 if (!$loaded) {
     $modx->log($modx::LOG_LEVEL_ERROR, '[AdminTools] Could not load MODX 3 model package from bootstrap.');

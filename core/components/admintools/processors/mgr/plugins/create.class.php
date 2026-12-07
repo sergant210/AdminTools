@@ -22,8 +22,8 @@ if (!class_exists('AdminToolsPluginCreateProcessorBase', false)) {
     } elseif (class_exists('modElementCreateProcessor')) {
         class_alias('modElementCreateProcessor', 'AdminToolsPluginCreateProcessorBase');
     } else {
-        $legacyCreateProcessor = defined('MODX_CORE_PATH')
-            ? MODX_CORE_PATH . 'model/modx/processors/element/create.class.php'
+        $legacyCreateProcessor = defined('MODX_PROCESSORS_PATH')
+            ? MODX_PROCESSORS_PATH . 'element/create.class.php'
             : null;
         if ($legacyCreateProcessor && is_file($legacyCreateProcessor)) {
             require_once $legacyCreateProcessor;
@@ -89,7 +89,7 @@ class adminToolsPluginCreateProcessor extends AdminToolsPluginCreateProcessorBas
                 /** @var modProcessorResponse $response */
                 $response = $this->modx->runProcessor($processor, $properties);
                 if ($response->isError()) {
-                    $this->modx->log(modX::LOG_LEVEL_ERROR, $response->getMessage() . print_r($properties, true));
+                    $this->modx->log($this->modx::LOG_LEVEL_ERROR, $response->getMessage() . print_r($properties, true));
                 }
             }
         }

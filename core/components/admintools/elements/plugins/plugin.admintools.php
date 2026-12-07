@@ -1,6 +1,7 @@
 <?php
 /** @var array $scriptProperties */
 $path = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'services/';
+require_once $path . 'compat.php';
 /** @var AdminTools $AdminTools */
 $AdminTools = $modx->getService('admintools', 'AdminTools', $path);
 $elementType = null;
@@ -27,7 +28,7 @@ if ($AdminTools instanceof AdminTools) {
             }
             break;
         case 'OnDocFormSave':
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, false) && $modx->event->params['mode'] === modSystemEvent::MODE_UPD) {
+            if ($modx->getOption('admintools_clear_only_resource_cache', null, false) && ($modx->event->params['mode'] ?? '') === 'upd') {
                 if ($resource->get('syncsite')) {
                     $AdminTools->clearResourceCache($resource);
                 }
@@ -72,7 +73,7 @@ if ($AdminTools instanceof AdminTools) {
             var tmpl = Ext.getCmp("modx-resource-template");
             if (tmpl.getValue()) tmpl.label.update(_("resource_template") + "&nbsp;&nbsp;<a href=\"?a=element/template/update&id=" + tmpl.getValue() + "\"><i class=\"icon icon-external-link\"></i></a>");';
             }
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, true) && $modx->event->params['mode'] != modSystemEvent::MODE_NEW) {
+            if ($modx->getOption('admintools_clear_only_resource_cache', null, true) && ($modx->event->params['mode'] ?? '') !== 'new') {
                 $_html['create_resource_cache'] = '
             var cb = Ext.create({
                 xtype: "xcheckbox",

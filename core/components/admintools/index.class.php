@@ -4,7 +4,7 @@
  * Class AdminToolsMainController
  * Not used. May be in the future.
  */
-abstract class AdminToolsMainController extends modExtraManagerController {
+abstract class AdminToolsMainController extends \AdminTools\Compat\modExtraManagerController {
 	/** @var AdminTools $AdminTools */
 	public $AdminTools;
 

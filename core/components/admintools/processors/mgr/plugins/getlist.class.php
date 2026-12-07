@@ -2,7 +2,7 @@
 /**
  * Get plugins
  */
-class eventPluginsGetListProcessor extends modObjectProcessor {
+class eventPluginsGetListProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_plugin';
     public $classKey = 'modPluginEvent';
 //    public $languageTopics = array('admintools:default');
@@ -66,7 +66,7 @@ class eventPluginsGetListProcessor extends modObjectProcessor {
         }
         $c->prepare();
 //$this->prepareQueryAfterCount($c);
-//$this->modx->log(modX::LOG_LEVEL_ERROR, $c->toSql());
+//$this->modx->log($modx::LOG_LEVEL_ERROR, $c->toSql());
         $c->stmt->execute();
         $data['results'] = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -82,9 +82,9 @@ class eventPluginsGetListProcessor extends modObjectProcessor {
         return $this->outputArray($list,$data['total']);
     }
 
-    public function prepareQueryAfterCount(xPDOQuery $c) {
+    public function prepareQueryAfterCount($c) {
         $c->prepare();
-        $this->modx->log(modX::LOG_LEVEL_ERROR, $c->toSql());
+        $this->modx->log($modx::LOG_LEVEL_ERROR, $c->toSql());
         return $c;
     }
 

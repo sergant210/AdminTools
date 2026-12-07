@@ -3,7 +3,7 @@
 /**
  * Update resource permissions
  */
-class resourcePermissionsUpdateProcessor extends modObjectUpdateProcessor {
+class resourcePermissionsUpdateProcessor extends \AdminTools\Compat\modObjectUpdateProcessor {
     public $objectType = 'admintools_permissions';
     public $classKey = 'adminToolsPermissions';
     public $permission = 'access_permissions';

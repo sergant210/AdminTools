@@ -3,7 +3,7 @@
  * Remove element from the last edited list
  * @deprecated Not used
  */
-class adminToolsNotesRemoveProcessor extends modProcessor {
+class adminToolsNotesRemoveProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools_notes';
     public $classKey = 'adminNotes';
 //    public $languageTopics = array('admintools:default');

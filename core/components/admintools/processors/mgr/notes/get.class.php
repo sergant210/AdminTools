@@ -3,7 +3,7 @@
 /**
  * Get a note
  */
-class adminToolsNoteGetProcessor extends modObjectGetProcessor {
+class adminToolsNoteGetProcessor extends \AdminTools\Compat\modObjectGetProcessor {
 	public $objectType = 'admintools_notes';
 	public $classKey = 'adminNotes';
 //	public $languageTopics = array('admintools:default');

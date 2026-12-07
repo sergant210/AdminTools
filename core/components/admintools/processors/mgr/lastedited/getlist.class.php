@@ -2,7 +2,7 @@
 /**
  * Get list of edited elements
  */
-class EditedElementGetListProcessor extends modObjectGetListProcessor {
+class EditedElementGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor {
     public $objectType = 'modManagerLog';
 	public $classKey = 'modManagerLog';
     public $languageTopics = array('modmanagerlog:default');
@@ -13,7 +13,7 @@ class EditedElementGetListProcessor extends modObjectGetListProcessor {
     /**
      * @return mixed
      */
-    public function prepareQueryBeforeCount(xPDOQuery $c) {
+    public function prepareQueryBeforeCount($c) {
         $c->select($this->modx->getSelectColumns('modManagerLog','modManagerLog','',array('action'),true));
 //        $c->select($this->modx->getSelectColumns('modManagerLog','modManagerLog'));
         $c->select(array('User.username','Template.templatename','Chunk.name as chunkname','Snippet.name as snippetname','Plugin.name as pluginname','TV.name as tvname'));
@@ -56,7 +56,7 @@ class EditedElementGetListProcessor extends modObjectGetListProcessor {
      *
      * @return array
      */
-    public function prepareRow(xPDOObject $object) {
+    public function prepareRow($object) {
         $array = $object->toArray();
         $array['key'] = $array['classKey'].'-'.$array['item'];
         switch ($array['classKey']) {

@@ -2,7 +2,7 @@
 /**
  * Verify the existence of element
  */
-class lastEditedElementsVerifyProcessor extends modProcessor {
+class lastEditedElementsVerifyProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
 //	public $classKey = '';
     public $languageTopics = array('admintools:default');

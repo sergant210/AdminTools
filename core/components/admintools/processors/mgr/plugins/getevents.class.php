@@ -2,7 +2,7 @@
 /**
  * Get plugins
  */
-class adminToolsPluginGetListProcessor extends modObjectGetListProcessor {
+class adminToolsPluginGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor {
     public $objectType = 'admintools_plugin';
     public $classKey = 'modEvent';
 //    public $languageTopics = array('admintools:default');
@@ -15,7 +15,7 @@ class adminToolsPluginGetListProcessor extends modObjectGetListProcessor {
      *
      * @return xPDOQuery
      */
-    public function prepareQueryBeforeCount(xPDOQuery $c) {
+    public function prepareQueryBeforeCount($c) {
         $query = trim($this->getProperty('query'));
         if ($query) {
             $c->where(array(

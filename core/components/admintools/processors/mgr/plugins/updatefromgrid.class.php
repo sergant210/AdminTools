@@ -3,7 +3,7 @@
 /**
  * Update the plugin
  */
-class adminToolsPriorityUpdateProcessor extends modObjectProcessor {
+class adminToolsPriorityUpdateProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_plugin';
     public $classKey = 'modPluginEvent';
 //	public $languageTopics = array('admintools');

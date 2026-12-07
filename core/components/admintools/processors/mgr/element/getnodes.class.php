@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Grabs all elements for element tree. Used instead the original MODX processor.
  *
@@ -6,7 +7,7 @@
  *
  * @package AdminTools
  */
-class modElementGetNodesProcessor extends modProcessor {
+class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
     public $typeMap = [
         'template' => 'modTemplate',
         'tv' => 'modTemplateVar',

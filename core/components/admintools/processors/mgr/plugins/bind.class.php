@@ -3,7 +3,7 @@
 /**
  * Bind plugin from event
  */
-class adminToolsEventPluginBindProcessor extends modObjectProcessor {
+class adminToolsEventPluginBindProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_plugin';
     public $classKey = 'modPluginEvent';
 //    public $languageTopics = array('admintools:default');

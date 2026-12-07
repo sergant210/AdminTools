@@ -2,7 +2,7 @@
 /**
  * Get notes
  */
-class NotesGetListProcessor extends modObjectGetListProcessor {
+class NotesGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor {
     public $objectType = 'admintools_notes';
 	public $classKey = 'adminNotes';
 //    public $languageTopics = array('admintools:default');
@@ -13,7 +13,7 @@ class NotesGetListProcessor extends modObjectGetListProcessor {
     /**
      * @return mixed
      */
-    public function prepareQueryBeforeCount(xPDOQuery $c) {
+    public function prepareQueryBeforeCount($c) {
         $c->leftJoin('modUser','UserCreate');
         $c->select('adminNotes.*, UserCreate.username');
         $where = '(adminNotes.private = 0 OR adminNotes.private = 1 AND adminNotes.createdby = '.$this->modx->user->get('id').')';
@@ -50,7 +50,7 @@ class NotesGetListProcessor extends modObjectGetListProcessor {
      *
      * @return array
      */
-    public function prepareRow(xPDOObject $object) {
+    public function prepareRow($object) {
         $array = $object->toArray();
         if (!empty($array['url'])) {
             $array['url'] = '<a href="' . $array['url'] . '" target="_blank">' . $array['url'] . '</a>';

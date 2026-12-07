@@ -118,8 +118,10 @@ if (!$hasMgrSession) {
     exit;
 }
 
-/** @var AdminTools $AdminTools */
 $corePath = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/');
+require_once $corePath . 'services/compat.php';
+
+/** @var AdminTools $AdminTools */
 $AdminTools = $modx->getService('admintools', 'AdminTools', $corePath . 'services/');
 $modx->lexicon->load('admintools:default');
 

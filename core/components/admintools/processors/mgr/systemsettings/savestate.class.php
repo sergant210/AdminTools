@@ -2,7 +2,7 @@
 /**
  * Save the state of system settings
  */
-class atSysSettingsSaveStateProcessor extends modProcessor {
+class atSysSettingsSaveStateProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
     public $languageTopics = array('admintools:default');
     // public $classKey = '';

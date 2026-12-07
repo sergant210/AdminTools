@@ -2,7 +2,7 @@
 /**
  * Import notes
  */
-class adminToolsUploadNotesProcessor extends modObjectProcessor{
+class adminToolsUploadNotesProcessor extends \AdminTools\Compat\modObjectProcessor{
     public $objectType = 'admintools_notes';
     public $classKey = 'adminNotes';
     //public $languageTopics = array('admintools');

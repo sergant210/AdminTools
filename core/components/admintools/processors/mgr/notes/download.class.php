@@ -3,7 +3,7 @@
 /**
  * Download the exported notes
  */
-class adminToolsDownloadFileProcessor extends modObjectProcessor {
+class adminToolsDownloadFileProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_notes';
     public $classKey = 'adminNotes';
     //public $languageTopics = array('admintools');
@@ -17,7 +17,7 @@ class adminToolsDownloadFileProcessor extends modObjectProcessor {
         $file = $path.'notes.txt';
 
         if (!file_exists($file)) {
-            $this->modx->log(modX::LOG_LEVEL_ERROR, '[adminNotes] '.$this->modx->lexicon('admintools_err_file_nf'));
+            $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[adminNotes] '.$this->modx->lexicon('admintools_err_file_nf'));
             return $this->failure($this->modx->lexicon('admintools_err_file_nf'));
         }
         header('Content-Description: File Transfer');

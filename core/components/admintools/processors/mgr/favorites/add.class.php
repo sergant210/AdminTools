@@ -2,7 +2,7 @@
 /**
  * Add element to favorite list
  */
-class atFavoritesAddElementProcessor extends modProcessor {
+class atFavoritesAddElementProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
 //  public $classKey = '';
     public $languageTopics = array('admintools:default');

@@ -2,7 +2,7 @@
 /**
  * Get principals
  */
-class PrincipalsGetListProcessor extends modProcessor {
+class PrincipalsGetListProcessor extends \AdminTools\Compat\modProcessor {
 
     //public $permission = '';
 
@@ -107,9 +107,9 @@ class PrincipalsGetListProcessor extends modProcessor {
     }
 
     //TODO Debug
-    public function prepareQueryAfterCount(xPDOQuery $c) {
+    public function prepareQueryAfterCount($c) {
 //        $c->prepare();
-//        $this->modx->log(modX::LOG_LEVEL_ERROR, $c->toSQL());
+//        $this->modx->log($this->modx::LOG_LEVEL_ERROR, $c->toSQL());
         return $c;
     }
 
@@ -119,7 +119,7 @@ class PrincipalsGetListProcessor extends modProcessor {
      *
      * @return array
      */
-    public function prepareRow(xPDOObject $object) {
+    public function prepareRow($object) {
         $array = $object->toArray();
 
         return $array;

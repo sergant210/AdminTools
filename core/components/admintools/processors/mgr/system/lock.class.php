@@ -2,7 +2,7 @@
 /**
  * Lock the manager page.
  */
-class atLockAdminPanelProcessor extends modProcessor {
+class atLockAdminPanelProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
     public $languageTopics = array('admintools:default');
     // public $classKey = '';
