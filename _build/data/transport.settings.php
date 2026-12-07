@@ -125,9 +125,13 @@ $tmp = array(
     ),
 );
 
+$settingClass = (isset($modxMajor) && (int)$modxMajor === 3)
+	? 'MODX\\Revolution\\modSystemSetting'
+	: 'modSystemSetting';
+
 foreach ($tmp as $k => $v) {
-	/* @var modSystemSetting $setting */
-	$setting = $modx->newObject('modSystemSetting');
+	/** @var object $setting */
+	$setting = $modx->newObject($settingClass);
 	$setting->fromArray(array_merge(
 		array(
 			'key' => 'admintools_' . $k,
