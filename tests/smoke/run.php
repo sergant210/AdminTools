@@ -455,6 +455,64 @@ foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
     ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', array_map('strval', $fatal)) . ' log=' . implode(' | ', array_slice(array_map('strval', $badLog), 0, 2)) . ' body=' . substr(trim($body), 0, 120));
 }
 
+// createResourceCache() must not fatal on unavailable host (issue #44).
+if (isset($modx) && is_object($modx)) {
+    try {
+        $corePath = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/');
+        $service = $modx->getService('admintools', 'AdminTools', $corePath . 'services/');
+        $ok = is_object($service) && method_exists($service, 'createResourceCache');
+        $result = null;
+        $thrown = '';
+        $before = is_file($logPath) ? (int)filesize($logPath) : 0;
+        if ($ok) {
+            $originalSiteUrl = $modx->getOption('site_url');
+            $modx->setOption('site_url', 'http://127.0.0.1:9/');
+            try {
+                $result = $service->createResourceCache('/smoke-cache-warmup');
+            } catch (Throwable $e) {
+                $thrown = $e->getMessage();
+            } catch (Exception $e) {
+                $thrown = $e->getMessage();
+            }
+            $modx->setOption('site_url', $originalSiteUrl);
+        }
+        $badLog = [];
+        foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+            $l = (string)$line;
+            if ($l === '') continue;
+            if (containsAny($l, ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php'])) $badLog[] = trim($l);
+        }
+        ok('createResourceCache() handles unavailable URL without fatal', $ok && $thrown === '' && $result === false && count($badLog) === 0, 'service=' . ($ok ? '1' : '0') . ' result=' . var_export($result, true) . ' thrown=' . $thrown . ' log=' . implode(' | ', array_slice($badLog, 0, 2)));
+
+        // Positive path: reachable site URL should warm cache without fatal.
+        $positiveResult = null;
+        $positiveThrown = '';
+        $positiveBefore = is_file($logPath) ? (int)filesize($logPath) : 0;
+        if ($ok) {
+            $originalSiteUrl = $modx->getOption('site_url');
+            $positiveUrl = isset($baseUrl) && is_string($baseUrl) && $baseUrl !== '' ? rtrim($baseUrl, '/') . '/' : $originalSiteUrl;
+            $modx->setOption('site_url', $positiveUrl);
+            try {
+                $positiveResult = $service->createResourceCache('/');
+            } catch (Throwable $e) {
+                $positiveThrown = $e->getMessage();
+            } catch (Exception $e) {
+                $positiveThrown = $e->getMessage();
+            }
+            $modx->setOption('site_url', $originalSiteUrl);
+        }
+        $positiveBadLog = [];
+        foreach (preg_split('/\R/', logSlice($logPath, $positiveBefore)) as $line) {
+            $l = (string)$line;
+            if ($l === '') continue;
+            if (containsAny($l, ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php'])) $positiveBadLog[] = trim($l);
+        }
+        ok('createResourceCache() returns success for reachable site URL', $ok && $positiveThrown === '' && $positiveResult === true && count($positiveBadLog) === 0, 'service=' . ($ok ? '1' : '0') . ' result=' . var_export($positiveResult, true) . ' thrown=' . $positiveThrown . ' log=' . implode(' | ', array_slice($positiveBadLog, 0, 2)));
+    } catch (Throwable $e) {
+        ok('createResourceCache() handles unavailable URL without fatal', false, $e->getMessage());
+    }
+}
+
 // Best-effort cleanup: remove smoke plugin created by this run.
 if (isset($modx) && is_object($modx)) {
     try {
