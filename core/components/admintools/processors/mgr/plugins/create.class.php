@@ -45,6 +45,11 @@ class adminToolsPluginCreateProcessor extends AdminToolsPluginCreateProcessorBas
     public $afterSaveEvent = 'OnPluginFormSave';
 
     public function initialize() {
+        $access = admintools_processor_access($this, 'plugins_events', array());
+        if ($access !== true) {
+            return $access;
+        }
+
         $this->classKey = admintools_class($this->classKey);
         if (class_exists(\MODX\Revolution\modPlugin::class)) {
             $this->classKey = \MODX\Revolution\modPlugin::class;

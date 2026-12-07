@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fixed dead Manager UI handlers: removed broken element log remove action, fixed template resources toolbar handler, corrected private-note styling and null-guarded notes menu injection [#63].
 - Fixed admin login form double submit and unsafe query-string building in email auth form [#62].
+- Enforced AdminTools feature flags and permissions server-side in processors (disabled features no longer expose their processors), unified setting defaults, and limited skipping element policy checks to sudo users [#61].
 
 ### Changed
 - Updated README/docs for MODX 2.8.x/3.2.x compatibility matrix, release artifacts, and migration guide; aligned lexicon keys [#57].

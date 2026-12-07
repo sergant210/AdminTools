@@ -14,6 +14,11 @@ class EditedElementGetListProcessor extends \AdminTools\Compat\modObjectGetListP
      * @return mixed
      */
     public function initialize() {
+        $access = admintools_processor_access($this, 'elements_log', array('element_tree'));
+        if ($access !== true) {
+            return $access;
+        }
+
         $this->classKey = admintools_class($this->classKey);
         return parent::initialize();
     }

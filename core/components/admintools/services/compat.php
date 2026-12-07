@@ -128,3 +128,45 @@ if (!function_exists('admintools_query')) {
         return $query;
     }
 }
+
+if (!function_exists('admintools_service')) {
+    /**
+     * Load (or reuse) the AdminTools service.
+     *
+     * @param object $modx
+     * @return AdminTools|null
+     */
+    function admintools_service($modx)
+    {
+        if (!is_object($modx)) {
+            return null;
+        }
+        $path = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'services/';
+        $service = $modx->getService('admintools', 'AdminTools', $path, array());
+        return $service instanceof AdminTools ? $service : null;
+    }
+}
+
+if (!function_exists('admintools_processor_access')) {
+    /**
+     * Check feature flag and permission for an AdminTools processor.
+     *
+     * Returns true when access is allowed, otherwise a failure message.
+     *
+     * @param object $processor
+     * @param string $feature
+     * @param array $permissions
+     * @return bool|string
+     */
+    function admintools_processor_access($processor, $feature = '', $permissions = array())
+    {
+        if (!isset($processor->modx) || !is_object($processor->modx)) {
+            return true;
+        }
+        $service = admintools_service($processor->modx);
+        if (!$service) {
+            return $processor->modx->lexicon('permission_denied');
+        }
+        return $service->checkProcessorAccess($processor, $feature, $permissions);
+    }
+}

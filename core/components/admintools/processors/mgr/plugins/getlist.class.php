@@ -16,6 +16,11 @@ class eventPluginsGetListProcessor extends \AdminTools\Compat\modObjectProcessor
      * @return boolean
      */
     public function initialize() {
+        $access = admintools_processor_access($this, 'plugins_events', array());
+        if ($access !== true) {
+            return $access;
+        }
+
         $this->classKey = admintools_class($this->classKey);
 
         $this->setDefaultProperties(array(

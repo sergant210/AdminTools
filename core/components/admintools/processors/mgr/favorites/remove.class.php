@@ -11,6 +11,11 @@ class atFavoritesRemoveElementProcessor extends \AdminTools\Compat\modProcessor 
      * @return boolean
      */
     public function initialize() {
+        $access = admintools_processor_access($this, 'favorite_elements', array('element_tree'));
+        if ($access !== true) {
+            return $access;
+        }
+
         if (is_null($this->modx->admintools)) {
             $path = $this->modx->getOption('admintools_core_path', null, $this->modx->getOption('core_path') . 'components/admintools/') . 'services/';
             $this->modx->getService('admintools', 'AdminTools', $path, []);
