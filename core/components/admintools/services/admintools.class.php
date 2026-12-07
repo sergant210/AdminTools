@@ -294,14 +294,18 @@ class AdminTools
     {
 //        $resource->clearCache();
         $resource->_contextKey = $resource->context_key;
-        /** @var modCacheManager $cache */
+        /** @var object $cache */
         $cache = $this->modx->cacheManager->getCacheProvider($this->modx->getOption('cache_resource_key', null, 'resource'));
         $key = $resource->getCacheKey();
         $cache->delete($key, ['deleteTop' => true]);
         $cache->delete($key);
 
         $this->modx->_clearResourceCache = true;
-        $this->modx->cacheManager = new atCacheManager($this->modx);
+        if (class_exists('atCacheManager')) {
+            $this->modx->cacheManager = new atCacheManager($this->modx);
+        } else {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, '[AdminTools] atCacheManager class is not available, skipping selective resource cache handler');
+        }
     }
 
     /**
@@ -627,21 +631,4 @@ class AdminTools
     }
 }
 
-/**
- * Cache manager class for adminTools.
- */
-require_once MODX_CORE_PATH . 'model/modx/modcachemanager.class.php';
-
-class atCacheManager extends modCacheManager
-{
-    public function refresh(array $providers = [], array &$results = [])
-    {
-        if ($this->modx->getOption('admintools_clear_only_resource_cache', null, false) && !empty($this->modx->_clearResourceCache)) {
-            $this->modx->_clearResourceCache = false;
-            unset($providers['resource']);
-            $this->modx->cacheManager = null;
-            $this->modx->getCacheManager();
-        }
-        return parent::refresh($providers, $results);
-    }
-}
+require_once __DIR__ . '/atcachemanager.class.php';
