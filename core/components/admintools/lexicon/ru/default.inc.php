@@ -117,6 +117,7 @@ $_lang['admintools_user_not_found'] = 'Пользователь не найде�
 $_lang['admintools_plugin_not_found'] = 'Плагин "AdminTools" не найден';
 $_lang['admintools_element_nf'] = 'Элемент не найден!';
 $_lang['admintools_note_err_title'] = 'Заголовок не может быть пустым!';
+$_lang['admintools_note_err_ns'] = 'Заметка не указана.';
 $_lang['admintools_notes_err_ns'] = 'Не выделено ни одной заметки!';
 $_lang['admintools_notes_err_nf'] = 'Заметка не найдена!';
 $_lang['admintools_note_is_dirty'] = 'Сохраните или отмените изменения!';
@@ -126,4 +127,8 @@ $_lang['admintools_err_path_nf'] = 'Ошибка выгрузки файла. П
 $_lang['admintools_no_notes'] = 'Заметок нет!';
 $_lang['admintools_error'] = 'Ошибка!';
 $_lang['admintools_err_object_nf'] = 'Объект не найден!';
-$_lang['admintools_err_token_ne'] = 'Отсутствует токен!';
+$_lang['admintools_err_token_ne'] = 'Отсутствует токен!';$_lang['admintools_plugins_disable'] = 'Отключить плагины';
+$_lang['admintools_plugins_enable'] = 'Включить плагины';
+$_lang['admintools_plugins_remove'] = 'Удалить плагины';
+$_lang['admintools_plugins_unbind'] = 'Отвязать плагины';
+$_lang['admintools_principal_type'] = 'Тип принципала';
