@@ -33,10 +33,45 @@ class AdminTools
             'lockTimeout' => $this->modx->getOption('admintools_lock_timeout', null, 0) * 60 * 1000,
             'show_lockmenu' => $this->modx->getOption('admintools_show_lockmenu', null, true),
         ], $config);
-        if (!$this->modx->addPackage('admintools', $this->config['modelPath'])) {
-            $this->modx->log(modX::LOG_LEVEL_ERROR, '[adminTools] Can\'t load the package.');
-        }
+        $this->loadModelPackage();
         $this->modx->lexicon->load('admintools:default');
+    }
+
+    /**
+     * Load AdminTools model for MODX 2 (xPDO 2) or MODX 3 (xPDO 3).
+     */
+    protected function loadModelPackage()
+    {
+        $isMODX3 = class_exists('MODX\\Revolution\\modX');
+        if ($isMODX3) {
+            $loaded = $this->modx->addPackage('AdminTools\\Model', $this->config['corePath'] . 'src/', null, 'AdminTools\\');
+            if ($loaded) {
+                $this->registerModelAliases();
+                return;
+            }
+            $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[adminTools] Can\'t load MODX 3 model package.');
+            return;
+        }
+
+        if (!$this->modx->addPackage('admintools', $this->config['modelPath'])) {
+            $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[adminTools] Can\'t load the package.');
+        }
+    }
+
+    /**
+     * Register short class aliases for MODX 3 namespaced model classes.
+     */
+    protected function registerModelAliases()
+    {
+        $aliases = array(
+            'adminNotes' => 'AdminTools\\Model\\adminNotes',
+            'adminToolsPermissions' => 'AdminTools\\Model\\adminToolsPermissions',
+        );
+        foreach ($aliases as $short => $fqcn) {
+            if (class_exists($fqcn) && !class_exists($short)) {
+                class_alias($fqcn, $short);
+            }
+        }
     }
 
     public function initialize($ctx = 'mgr')
