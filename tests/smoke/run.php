@@ -355,9 +355,10 @@ try {
     $token = '';
 }
 $connector = rtrim($baseUrl, '/') . '/assets/components/admintools/connector.php';
+$smokePluginName = 'smoke_test_plugin_' . time();
 $checksList = [
     // notes
-    ['mgr/notes/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/notes/getlist', 'GET', ['start' => 0, 'limit' => 20], true],
     ['mgr/notes/get', 'GET', ['id' => 0], false],
     ['mgr/notes/add', 'POST', ['title' => 'smoke', 'text' => 'smoke', 'private' => 0], false],
     ['mgr/notes/update', 'POST', ['id' => 0, 'title' => 'smoke', 'text' => 'smoke'], false],
@@ -371,9 +372,9 @@ $checksList = [
     ['mgr/favorites/add', 'POST', ['type' => 'template', 'id' => 0], false],
     ['mgr/favorites/remove', 'POST', ['type' => 'template', 'id' => 0], false],
     // permissions
-    ['mgr/permissions/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/permissions/getlist', 'GET', ['start' => 0, 'limit' => 20], true],
     ['mgr/permissions/get', 'GET', ['id' => 0], false],
-    ['mgr/permissions/getprincipals', 'GET', ['type' => 'user', 'query' => ''], false],
+    ['mgr/permissions/getprincipals', 'GET', ['type' => 'user', 'query' => ''], true],
     ['mgr/permissions/add', 'POST', ['principal' => 0, 'principal_type' => 'usr', 'rid' => 0, 'status' => 1], false],
     ['mgr/permissions/update', 'POST', ['id' => 0, 'status' => 1], false],
     ['mgr/permissions/remove', 'POST', ['id' => 0], false],
@@ -381,7 +382,7 @@ $checksList = [
     ['mgr/element/getnodes', 'GET', ['id' => 'root'], false],
     ['mgr/element/sort', 'POST', ['data' => '[]'], false],
     ['mgr/element/remove', 'POST', ['id' => 0, 'type' => 'template'], false],
-    ['mgr/lastedited/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/lastedited/getlist', 'GET', ['start' => 0, 'limit' => 20], true],
     ['mgr/lastedited/verify', 'GET', ['classKey' => 'modTemplate', 'id' => 0], false],
     // resources / settings
     ['mgr/resources/getlist', 'GET', ['start' => 0, 'limit' => 20, 'template' => 0], false],
@@ -390,12 +391,12 @@ $checksList = [
     ['mgr/system/lock', 'POST', [], true],
     ['mgr/system/unlock', 'POST', ['admintools_action' => 'unlock', 'unlock_code' => $password], true],
     // plugins
-    ['mgr/plugins/getlist', 'GET', ['start' => 0, 'limit' => 20], false],
-    ['mgr/plugins/getevents', 'GET', ['start' => 0, 'limit' => 20], false],
-    ['mgr/plugins/getplugins', 'GET', ['start' => 0, 'limit' => 20], false],
+    ['mgr/plugins/getlist', 'GET', ['start' => 0, 'limit' => 20], true],
+    ['mgr/plugins/getevents', 'GET', ['start' => 0, 'limit' => 20], true],
+    ['mgr/plugins/getplugins', 'GET', ['start' => 0, 'limit' => 20], true],
     ['mgr/plugins/bind', 'POST', ['event' => '', 'plugin' => 0], false],
     ['mgr/plugins/unbind', 'POST', ['event' => '', 'plugin' => 0], false],
-    ['mgr/plugins/create', 'POST', ['name' => 'smoke_test_plugin_' . time(), 'category' => 0, 'description' => 'AdminTools smoke test plugin'], true],
+    ['mgr/plugins/create', 'POST', ['name' => $smokePluginName, 'category' => 0, 'description' => 'AdminTools smoke test plugin'], true],
     ['mgr/plugins/updatefromgrid', 'POST', ['data' => '{}'], false],
 ];
 foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
@@ -425,6 +426,25 @@ foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
         $ok = $ok && $success;
     }
     ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', array_map('strval', $fatal)) . ' log=' . implode(' | ', array_slice(array_map('strval', $badLog), 0, 2)) . ' body=' . substr(trim($body), 0, 120));
+}
+
+// Best-effort cleanup: remove smoke plugin created by this run.
+if (isset($modx) && is_object($modx)) {
+    try {
+        $pluginClass = class_exists('MODX\\Revolution\\modPlugin')
+            ? 'MODX\\Revolution\\modPlugin'
+            : 'modPlugin';
+        $plugin = $modx->getObject($pluginClass, ['name' => $smokePluginName]);
+        if ($plugin) {
+            if (!$plugin->remove()) {
+                echo "[WARN] Cleanup smoke plugin: could not remove {$smokePluginName}\n";
+            } else {
+                echo "[INFO] Cleanup smoke plugin: removed {$smokePluginName}\n";
+            }
+        }
+    } catch (Throwable $e) {
+        echo "[WARN] Cleanup smoke plugin: " . $e->getMessage() . "\n";
+    }
 }
 
 if ($cookieFile && is_file($cookieFile)) {
