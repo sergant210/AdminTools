@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added ADR 0001 documenting the proposed MODX 2.8.x / MODX 3.x compatibility strategy, versioning, and release artifact rules [#35].
+
 ## [1.15.3-pl]
 
 ### Fixed

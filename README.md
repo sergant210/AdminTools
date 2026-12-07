@@ -108,6 +108,12 @@ Allow only viewing the details of the package.
 ![Lock admin panel](https://modzone.ru/assets/images/articles/223/admintools_lock_en2.jpg)
 ![Lock admin panel](https://modzone.ru/assets/images/articles/223/admintools_lock_en.jpg)
 
+### MODX 3 compatibility plan
+
+AdminTools 1.15.x currently targets MODX Revolution 2.x (MODX 3 is not supported yet). MODX 3 adaptation is tracked in [#34](https://github.com/sergant210/AdminTools/issues/34).
+
+Proposed strategy (pending owner approval in [#35](https://github.com/sergant210/AdminTools/issues/35)): **single codebase for MODX 2.8.x and MODX 3.x**, with one release publishing two transport packages (`modx2` and `modx3`) after compatibility work is completed. Details, versioning/naming rules, and rollback criteria are documented in [ADR 0001](docs/adr/0001-modx3-compat-strategy.md).
+
 #### Remark
 All these features can be switched off by the corresponding system setting. Some features are disabled by default.
 
