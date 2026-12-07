@@ -28,7 +28,7 @@ if ($AdminTools instanceof AdminTools) {
             }
             break;
         case 'OnDocFormSave':
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, false) && ($modx->event->params['mode'] ?? '') === 'upd') {
+            if ($AdminTools->getSetting('admintools_clear_only_resource_cache', false) && ($modx->event->params['mode'] ?? '') === 'upd') {
                 if ($resource->get('syncsite')) {
                     $AdminTools->clearResourceCache($resource);
                 }
@@ -38,8 +38,8 @@ if ($AdminTools instanceof AdminTools) {
             }
             break;
         case 'OnManagerPageInit':
-            if (!$modx->user->isAuthenticated('mgr') && $modx->getOption('admintools_email_authorization', null, false)) {
-                $id = (int) $modx->getOption('admintools_loginform_resource');
+            if (!$modx->user->isAuthenticated('mgr') && $AdminTools->getSetting('admintools_email_authorization', false)) {
+                $id = (int) $AdminTools->getSetting('admintools_loginform_resource', 0);
                 if (!empty($id) && $modx->getCount(admintools_class('modResource'), ['id' => $id, 'published' => 1, 'deleted' => 0])) {
                     $url = $modx->makeUrl($id, '', '', 'full');
                     $modx->setOption('manager_login_url_alternate', $url);
@@ -56,24 +56,24 @@ if ($AdminTools instanceof AdminTools) {
             if ((!$modx->user->active || (!empty($modx->user->Profile) && $modx->user->Profile->blocked)) && $modx->user->isAuthenticated($modx->context->get('key'))) {
                 $modx->runProcessor('security/logout');
             }
-            if ($modx->getOption('admintools_alternative_permissions', null, false) && !$AdminTools->hasPermissions()){
+            if ($AdminTools->getSetting('admintools_alternative_permissions', true) && !$AdminTools->hasPermissions()){
                 $modx->sendUnauthorizedPage();
             }
             break;
         case 'OnTempFormPrerender':
-            if ($modx->getOption('admintools_template_resource_relationship', null, true)) {
+            if ($AdminTools->getSetting('admintools_template_resource_relationship', true)) {
                 $modx->controller->addLastJavascript($AdminTools->getOption('jsUrl') . 'mgr/templates.js');
             }
             break;
         case 'OnDocFormPrerender':
             $_html = [];
             $output = '';
-            if ($modx->getOption('admintools_template_resource_relationship', null, true)) {
+            if ($AdminTools->getSetting('admintools_template_resource_relationship', true)) {
                 $_html['tpl_res_relationship'] = '
             var tmpl = Ext.getCmp("modx-resource-template");
             if (tmpl.getValue()) tmpl.label.update(_("resource_template") + "&nbsp;&nbsp;<a href=\"?a=element/template/update&id=" + tmpl.getValue() + "\"><i class=\"icon icon-external-link\"></i></a>");';
             }
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, true) && ($modx->event->params['mode'] ?? '') !== 'new') {
+            if ($AdminTools->getSetting('admintools_clear_only_resource_cache', false) && ($modx->event->params['mode'] ?? '') !== 'new') {
                 $_html['create_resource_cache'] = '
             var cb = Ext.create({
                 xtype: "xcheckbox",
@@ -82,7 +82,7 @@ if ($AdminTools instanceof AdminTools) {
                 hideLabel: true,
                 name: "createCache",
                 id: "createCache",
-                checked: '. (int)$modx->getOption('admintools_create_resource_cache', null, false) .'
+                checked: '. (int)$AdminTools->getSetting('admintools_create_resource_cache', false) .'
             });
             if (Ext.getCmp("modx-page-settings-right-box-right")) {
                 Ext.getCmp("modx-page-settings-right-box-right").insert(2,cb);
@@ -101,7 +101,7 @@ if ($AdminTools instanceof AdminTools) {
         }, 200);
     });';
             }
-            if ($modx->getOption('admintools_alternative_permissions', null, true) && $modx->hasPermission('access_permissions')) {
+            if ($AdminTools->getSetting('admintools_alternative_permissions', true) && $modx->hasPermission('access_permissions')) {
                 $modx->controller->addLastJavascript($AdminTools->getOption('jsUrl') . 'mgr/permissions.js');
                 $output .= '
     Ext.ComponentMgr.onAvailable("modx-resource-tabs", function() {
@@ -134,7 +134,7 @@ if ($AdminTools instanceof AdminTools) {
             break;
         case 'OnMODXInit':
             if (($modx->context->get('key') !== 'mgr')
-                && $modx->getOption('admintools_only_current_context_user', null, false)
+                && $AdminTools->getSetting('admintools_only_current_context_user', false)
                 && $modx->user->isAuthenticated('mgr')
                 && !$modx->user->isAuthenticated($modx->context->get('key')))
             {

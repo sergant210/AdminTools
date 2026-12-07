@@ -4,6 +4,18 @@
  * Get an Item
  */
 class resourcePermissionsGetProcessor extends \AdminTools\Compat\modObjectGetProcessor {
+    /**
+     * @return bool|string
+     */
+    public function initialize()
+    {
+        $access = admintools_processor_access($this, 'alternative_permissions', array('access_permissions'));
+        if ($access !== true) {
+            return $access;
+        }
+        return parent::initialize();
+    }
+
     public $objectType = 'admintools_permissions';
     public $classKey = 'adminToolsPermissions';
     public $permission = 'access_permissions';

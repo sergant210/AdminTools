@@ -14,6 +14,11 @@ class templatesResourcesGetListProcessor extends \AdminTools\Compat\modObjectGet
      * @return mixed
      */
     public function initialize() {
+        $access = admintools_processor_access($this, 'template_resource_relationship', array('view_template'));
+        if ($access !== true) {
+            return $access;
+        }
+
         $this->classKey = admintools_class($this->classKey);
         return parent::initialize();
     }

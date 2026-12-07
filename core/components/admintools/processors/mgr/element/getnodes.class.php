@@ -32,7 +32,11 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             'stringLiterals' => false,
             'id' => 0,
         ]);
-        $this->checkPermission = (!$this->modx->user->sudo && $this->modx->getOption('admintools_check_elements_permissions', null, true));
+        // Non-sudo users always get server-side policy checks. The setting may only
+        // speed up the tree for sudo users, who bypass policies anyway.
+        $service = admintools_service($this->modx);
+        $checkForSudo = $service ? (bool)$service->getSetting('admintools_check_elements_permissions', true) : true;
+        $this->checkPermission = $this->modx->user->get('sudo') ? $checkForSudo : true;
         return true;
     }
 

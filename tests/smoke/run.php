@@ -500,6 +500,37 @@ foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
     ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', array_map('strval', $fatal)) . ' log=' . implode(' | ', array_slice(array_map('strval', $badLog), 0, 2)) . ' body=' . substr(trim($body), 0, 120));
 }
 
+// Feature flag must deny processor access (issue #61).
+if (isset($modx) && is_object($modx) && $token !== '') {
+    $flagKey = 'admintools_enable_notes';
+    $flagClass = function_exists('admintools_class') ? admintools_class('modSystemSetting') : 'modSystemSetting';
+    $flagSetting = $modx->getObject($flagClass, ['key' => $flagKey]);
+    if ($flagSetting) {
+        $oldFlag = $flagSetting->get('value');
+        $callNotes = function () use ($connector, $token, $cookieFile) {
+            $url = $connector . '?' . http_build_query(['action' => 'mgr/notes/getlist', 'HTTP_MODAUTH' => $token, 'start' => 0, 'limit' => 5]);
+            $resp = httpRequest($url, 'GET', [], [], $cookieFile);
+            $json = json_decode((string)$resp['body'], true);
+            return is_array($json) ? $json : null;
+        };
+        try {
+            $flagSetting->set('value', '0');
+            $flagSetting->save();
+            $modx->getCacheManager()->refresh();
+            $deniedJson = $callNotes();
+            $denied = is_array($deniedJson) && empty($deniedJson['success']);
+        } finally {
+            $flagSetting->set('value', $oldFlag);
+            $flagSetting->save();
+            $modx->getCacheManager()->refresh();
+        }
+        $allowedJson = $callNotes();
+        $wasEnabled = (int)$oldFlag === 1;
+        $restored = is_array($allowedJson) && (!empty($allowedJson['success']) === $wasEnabled);
+        ok('Disabled feature flag denies processor access (issue #61)', $denied && $restored, 'denied=' . ($denied ? '1' : '0') . ' restored=' . ($restored ? '1' : '0'));
+    }
+}
+
 // createResourceCache() must not fatal on unavailable host (issue #44).
 if (isset($modx) && is_object($modx)) {
     try {

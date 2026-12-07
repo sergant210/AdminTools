@@ -29,11 +29,14 @@ class AdminTools
             'modelPath' => $corePath . 'model/',
             'templatesPath' => $corePath . 'elements/templates/',
             'processorsPath' => $corePath . 'processors/',
-            'unlockCode' => $this->modx->getOption('admintools_unlock_code', null, ''),
-            'lockTimeout' => $this->modx->getOption('admintools_lock_timeout', null, 0) * 60 * 1000,
-            'show_lockmenu' => $this->modx->getOption('admintools_show_lockmenu', null, true),
         ], $config);
         $this->loadModelPackage();
+        $defaults = $this->getFeatureDefaults();
+        $this->config = array_merge([
+            'unlockCode' => $this->modx->getOption('admintools_unlock_code', null, $defaults['admintools_unlock_code']),
+            'lockTimeout' => (int)$this->modx->getOption('admintools_lock_timeout', null, $defaults['admintools_lock_timeout']) * 60 * 1000,
+            'show_lockmenu' => (bool)$this->modx->getOption('admintools_show_lockmenu', null, $defaults['admintools_show_lockmenu']),
+        ], $this->config);
         $this->modx->lexicon->load('admintools:default');
     }
 
@@ -79,39 +82,41 @@ class AdminTools
         switch ($ctx) {
             case 'mgr':
                 if (empty($this->initialized[$ctx])) {
+                    if (!$this->canUseManagerController()) {
+                        return false;
+                    }
                     $this->modx->controller->addLexiconTopic('admintools:default');
                     $this->modx->controller->addCss($this->config['cssUrl'] . 'mgr/main.css');
-                    $theme = $this->modx->getOption('admintools_theme', null, '');
+                    $theme = (string)$this->getSetting('admintools_theme', 'default');
                     $theme = trim($theme) === 'default' ? '' : trim($theme);
                     if (!empty($theme)) {
                         $themeCssFile = 'mgr/themes/' . $theme . '.css';
                         $this->modx->controller->addCss($this->config['cssUrl'] . $themeCssFile);
                         $theme .= '-theme';
                     }
-                    // Custom style files
-                    if ($customCSS = $this->modx->getOption('admintools_custom_css')) {
-                        $customCSS = explode(',', $customCSS);
-                        foreach ($customCSS as $cssFile) {
-                            $cssFile = str_replace('{adminToolsCss}', $this->config['cssUrl'] . 'mgr/', $cssFile);
-                            $this->modx->controller->addCss($cssFile);
+                    $customCSS = (string)$this->getSetting('admintools_custom_css', '');
+                    if ($customCSS !== '') {
+                        foreach (explode(',', $customCSS) as $cssFile) {
+                            $cssFile = str_replace('{adminToolsCss}', $this->config['cssUrl'] . 'mgr/', trim($cssFile));
+                            if ($cssFile !== '') {
+                                $this->modx->controller->addCss($cssFile);
+                            }
                         }
                     }
                     $this->modx->controller->addJavascript($this->config['jsUrl'] . 'mgr/admintools.js');
-                    /** @var bool $pElementTree Permission for the element tree */
                     $pElementTree = $this->modx->hasPermission('element_tree');
+                    $isMODX3 = class_exists('MODX\\Revolution\\modX');
+                    $hasExtManager = !$isMODX3 || $this->hasManagerExtApi();
                     // favorite elements
-                    if ($pElementTree && $this->modx->getOption('admintools_enable_favorite_elements', null, true)) {
+                    if ($hasExtManager && $pElementTree && $this->isFeatureEnabled('favorite_elements')) {
                         $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/favorites.js');
-                        // View "All/Favorites"
                         $states = $this->getFromProfile('adminToolsStates');
                         if (empty($states)) {
                             $_SESSION['admintools']['favoriteElements']['states'] = ['template' => false, 'chunk' => false, 'tv' => false, 'plugin' => false, 'snippet' => false];
                             $this->saveToProfile($_SESSION['admintools']['favoriteElements']['states'], 'adminToolsStates');
-                            //$this->saveToCache($_SESSION['admintools']['favoriteElements']['states'], 'states', 'favorite_elements/' . $this->modx->user->id);
                         } else {
                             $_SESSION['admintools']['favoriteElements']['states'] = $states;
                         }
-                        // Get favorites elements
                         $elements = $this->getFromProfile('adminToolsElements');
                         if (empty($elements)) {
                             $_SESSION['admintools']['favoriteElements']['elements'] = [
@@ -125,10 +130,10 @@ class AdminTools
                         } else {
                             $_SESSION['admintools']['favoriteElements']['elements'] = $elements;
                         }
-                        $_SESSION['admintools']['favoriteElements']['icon'] = $this->modx->getOption('admintools_favorites_icon') ? 'icon ' . $this->modx->getOption('admintools_favorites_icon') : '';
+                        $_SESSION['admintools']['favoriteElements']['icon'] = $this->getSetting('admintools_favorites_icon', '') ? 'icon ' . $this->getSetting('admintools_favorites_icon', '') : '';
                     }
                     // system settings
-                    if ($this->modx->hasPermission('settings') && $this->modx->getOption('admintools_remember_system_settings', null, true)) {
+                    if ($hasExtManager && $this->modx->hasPermission('settings') && $this->isFeatureEnabled('remember_system_settings')) {
                         $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/systemsettings.js');
                         $settings = $this->getFromProfile('systemSettings');
                         if (empty($settings)) {
@@ -142,76 +147,70 @@ class AdminTools
                         }
                     }
                     // edited elements log
-                    if ($pElementTree && $this->modx->getOption('admintools_enable_elements_log', null, true)) {
+                    if ($hasExtManager && $pElementTree && $this->isFeatureEnabled('elements_log')) {
                         $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/elementlog.js');
                         $this->modx->controller->addLexiconTopic('manager_log');
                     }
                     // admin notes
-                    if ($this->modx->getOption('admintools_enable_notes', null, true)) {
+                    if ($hasExtManager && $this->isFeatureEnabled('notes')) {
                         $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/notes.js');
                     }
-                    // Hide components description
                     $_css = '';
-                    if ($this->modx->getOption('admintools_hide_component_description', null, true)) {
+                    if ($this->getSetting('admintools_hide_component_description', true)) {
                         $_css .= "\t#limenu-components ul.modx-subnav li a span.description {display: none;}\n";
                     }
-                    // Animate the main menu
-                    if ($this->modx->getOption('admintools_animate_menu', null, true)) {
+                    if ($this->getSetting('admintools_animate_menu', true)) {
                         $_css .= "\t#modx-navbar ul.modx-subnav,  #modx-navbar ul.modx-subsubnav {transition: all .2s ease-in .2s;} \n";
                         $_css .= "\t#modx-navbar ul.modx-subsubnav {display:block !important;opacity: 0; visibility: hidden;} \n";
                         $_css .= "\t#modx-navbar ul.modx-subnav li:hover ul.modx-subsubnav {opacity: 1; visibility: visible;} \n";
                     }
                     if ($_css) {
-                        $this->modx->controller->addHtml("<style>\n" . $_css . "</style>");
+                        $this->modx->controller->addHtml("<style type=\"text/css\">\n" . $_css . "</style>");
                     }
                     // Plugins
-                    if ($pElementTree && $this->modx->getOption('admintools_plugins_events', null, true)) {
+                    if ($hasExtManager && $pElementTree && $this->isFeatureEnabled('plugins_events')) {
                         $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/plugins.js');
                     }
-                    // taskpanel
-                    /*
-                    if ($this->modx->getOption('admintools_enable_taskpanel',null,false)) {
-                        $this->modx->controller->addLastJavascript($this->config['jsUrl'] . 'mgr/taskpanel.js');
-                    }
-                    */
-                    // config
-                    $region = $this->modx->getOption('admintools_modx_tree_position', null, 'left', true) == 'right' ? 'east' : 'west';
-                    if ($region === 'east') {
-                        $scripts = "<script>let sideBarRegion = '{$region}'</script>\n";
-                        $scripts .= $this->modx->smarty->get_template_vars('maincssjs');
+                    $region = $this->getSetting('admintools_modx_tree_position', 'left') === 'right' ? 'east' : 'west';
+                    if ($region === 'east' && $hasExtManager && isset($this->modx->smarty) && is_object($this->modx->smarty) && method_exists($this->modx->smarty, 'get_template_vars') && method_exists($this->modx->smarty, 'assign')) {
+                        $scripts = "<script>let sideBarRegion = 'east'</script>\n";
+                        $scripts .= (string)$this->modx->smarty->get_template_vars('maincssjs');
                         $layout_src = $this->getOption('jsUrl') . 'mgr/core/modx.layout.js';
-                        $scripts .= "<script src=\"{$layout_src}\"></script>";
+                        $scripts .= '<script src="' . htmlspecialchars($layout_src, ENT_QUOTES, 'UTF-8') . '"></script>';
                         $this->modx->smarty->assign('maincssjs', $scripts);
                     }
-                    // Messages
-                    $messageNumber = $this->modx->getOption('admintools_messages', null, true)
+                    $messageNumber = $this->getSetting('admintools_messages', true)
                         ? $this->modx->getCount(admintools_class('modUserMessage'), ['recipient' => $this->modx->user->id, 'read' => 0])
                         : -1;
-                    // Lock
                     $_SESSION['admintools']['locked'] = isset($_SESSION['admintools']['locked']) ? $_SESSION['admintools']['locked'] : false;
                     $_SESSION['admintools']['config'] = [
                         'connector_url' => $this->config['assetsUrl'] . 'connector.php',
                         'theme' => $theme,
                         'region' => $region,
-                        'lock_timeout' => $this->config['lockTimeout'],
-                        'show_lockmenu' => $this->config['show_lockmenu'],
-                        'messages' => $messageNumber,
+                        'lock_timeout' => (int)$this->config['lockTimeout'],
+                        'show_lockmenu' => (bool)$this->config['show_lockmenu'],
+                        'messages' => (int)$messageNumber,
                     ];
                     $scripts = "<script>\n";
                     $scripts .= "\tlet adminToolsSettings = " . $this->modx->toJSON(array_merge($_SESSION['admintools'], ['currentUser' => $this->modx->user->id])) . ";\n";
-                    // Package Denies
-                    $packageActions = $this->modx->getOption('admintools_package_actions', null, '{}', true);
+                    $packageActions = (string)$this->getSetting('admintools_package_actions', '{}');
+                    $decoded = json_decode($packageActions, true);
+                    if (!is_array($decoded)) {
+                        $packageActions = '{}';
+                    }
                     $scripts .= "\tlet adminToolsPackageActions = " . $packageActions . ";\n";
                     $scripts .= "</script>";
                     $this->modx->controller->addHtml($scripts);
-                    // Custom javascript files
-                    if ($customJS = $this->modx->getOption('admintools_custom_js')) {
-                        $customJS = explode(',', $customJS);
-                        foreach ($customJS as $jsFile) {
-                            $jsFile = str_replace('{adminToolsJs}', $this->config['jsUrl'] . 'mgr/', $jsFile);
-                            $this->modx->controller->addLastJavascript($jsFile);
+                    $customJS = (string)$this->getSetting('admintools_custom_js', '');
+                    if ($customJS !== '') {
+                        foreach (explode(',', $customJS) as $jsFile) {
+                            $jsFile = str_replace('{adminToolsJs}', $this->config['jsUrl'] . 'mgr/', trim($jsFile));
+                            if ($jsFile !== '') {
+                                $this->modx->controller->addLastJavascript($jsFile);
+                            }
                         }
                     }
+
                     $this->initialized[$ctx] = true;
                 }
                 break;
@@ -249,6 +248,141 @@ class AdminTools
     public function getOptions()
     {
         return $this->config;
+    }
+
+    /**
+     * Default values for AdminTools settings.
+     * Keep in sync with _build/data/transport.settings.php.
+     *
+     * @return array
+     */
+    public function getFeatureDefaults()
+    {
+        return array(
+            'admintools_favorites_icon' => '',
+            'admintools_check_elements_permissions' => true,
+            'admintools_remember_system_settings' => true,
+            'admintools_enable_elements_log' => true,
+            'admintools_enable_favorite_elements' => true,
+            'admintools_clear_only_resource_cache' => false,
+            'admintools_hide_component_description' => false,
+            'admintools_email_authorization' => false,
+            'admintools_authorization_ttl' => 600,
+            'admintools_loginform_resource' => '',
+            'admintools_enable_notes' => true,
+            'admintools_template_resource_relationship' => true,
+            'admintools_animate_menu' => true,
+            'admintools_alternative_permissions' => true,
+            'admintools_plugins_events' => true,
+            'admintools_theme' => 'default',
+            'admintools_modx_tree_position' => 'left',
+            'admintools_custom_css' => '',
+            'admintools_custom_js' => '',
+            'admintools_package_actions' => '',
+            'admintools_only_current_context_user' => false,
+            'admintools_show_lockmenu' => true,
+            'admintools_lock_timeout' => 0,
+            'admintools_unlock_code' => '',
+            'admintools_messages' => true,
+            'admintools_rememberme' => 0,
+        );
+    }
+
+    /**
+     * @param string $key
+     * @param mixed $default
+     * @return mixed
+     */
+    public function getSetting($key, $default = null)
+    {
+        $defaults = $this->getFeatureDefaults();
+        if ($default === null && array_key_exists($key, $defaults)) {
+            $default = $defaults[$key];
+        }
+        return $this->modx->getOption($key, null, $default);
+    }
+
+    /**
+     * @param string $feature
+     * @return bool
+     */
+    public function isFeatureEnabled($feature)
+    {
+        $map = array(
+            'favorite_elements' => 'admintools_enable_favorite_elements',
+            'elements_log' => 'admintools_enable_elements_log',
+            'notes' => 'admintools_enable_notes',
+            'alternative_permissions' => 'admintools_alternative_permissions',
+            'plugins_events' => 'admintools_plugins_events',
+            'remember_system_settings' => 'admintools_remember_system_settings',
+            'template_resource_relationship' => 'admintools_template_resource_relationship',
+            'clear_only_resource_cache' => 'admintools_clear_only_resource_cache',
+            'lockmenu' => 'admintools_show_lockmenu',
+            'email_authorization' => 'admintools_email_authorization',
+        );
+        $key = isset($map[$feature]) ? $map[$feature] : $feature;
+        return (bool)$this->getSetting($key, false);
+    }
+
+    /**
+     * @return bool
+     */
+    public function canUseManagerController()
+    {
+        return isset($this->modx->controller) && is_object($this->modx->controller)
+            && method_exists($this->modx->controller, 'addLexiconTopic')
+            && method_exists($this->modx->controller, 'addCss')
+            && method_exists($this->modx->controller, 'addJavascript')
+            && method_exists($this->modx->controller, 'addLastJavascript')
+            && method_exists($this->modx->controller, 'addHtml');
+    }
+
+    /**
+     * Feature-capability guard for ExtJS manager integrations.
+     *
+     * @return bool
+     */
+    public function hasManagerExtApi()
+    {
+        if (!$this->canUseManagerController()) {
+            return false;
+        }
+        if (class_exists('MODX\\Revolution\\modX') && !class_exists('MODX\\Revolution\\modManagerController')) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isSudo()
+    {
+        return !empty($this->modx->user) && (bool)$this->modx->user->get('sudo');
+    }
+
+    /**
+     * Enforce server-side access for AdminTools processors.
+     *
+     * @param object $processor
+     * @param string $feature
+     * @param string|array $permissions
+     * @return bool|string
+     */
+    public function checkProcessorAccess($processor, $feature, $permissions = array())
+    {
+        if (!$this->modx->user || !$this->modx->user->isAuthenticated('mgr')) {
+            return $this->modx->lexicon('permission_denied');
+        }
+        if ($feature !== '' && !$this->isFeatureEnabled($feature)) {
+            return $this->modx->lexicon('permission_denied');
+        }
+        foreach ((array)$permissions as $permission) {
+            if ($permission && !$this->modx->hasPermission($permission)) {
+                return $this->modx->lexicon('permission_denied');
+            }
+        }
+        return true;
     }
 
     public function getFromProfile($key)
@@ -401,7 +535,7 @@ class AdminTools
      */
     public function addLoginState($uid, $token)
     {
-        $ttl = $this->modx->getOption('admintools_authorization_ttl', null, 600);
+        $ttl = (int)$this->getSetting('admintools_authorization_ttl', 600);
         $key = $this->getUserLoginKey();
         /*$this->modx->registry->user->subscribe('/admintools/login/');
         $this->modx->registry->user->send('/admintools/login/', [
@@ -505,7 +639,7 @@ class AdminTools
             $data['password'] = 'password';
             $data['login_context'] = 'mgr';
             $data['addContexts'] = [];
-            $data['rememberme'] = (int)$this->modx->getOption('admintools_rememberme', null, 0);
+            $data['rememberme'] = (int)$this->getSetting('admintools_rememberme', 0);
         } else {
             return 'Error when try to login.';
         }

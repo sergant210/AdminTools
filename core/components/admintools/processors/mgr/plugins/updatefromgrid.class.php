@@ -13,6 +13,11 @@ class adminToolsPriorityUpdateProcessor extends \AdminTools\Compat\modObjectProc
      * @return array|string
      */
     public function initialize() {
+        $access = admintools_processor_access($this, 'plugins_events', array());
+        if ($access !== true) {
+            return $access;
+        }
+
         $this->classKey = admintools_class($this->classKey);
         return parent::initialize();
     }

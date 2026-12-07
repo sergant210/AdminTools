@@ -3,6 +3,18 @@
  * Verify the existence of element
  */
 class lastEditedElementsVerifyProcessor extends \AdminTools\Compat\modProcessor {
+    /**
+     * @return bool|string
+     */
+    public function initialize()
+    {
+        $access = admintools_processor_access($this, 'elements_log', array());
+        if ($access !== true) {
+            return $access;
+        }
+        return parent::initialize();
+    }
+
     public $objectType = 'admintools';
 //	public $classKey = '';
     public $languageTopics = array('admintools:default');
