@@ -3,7 +3,7 @@
 /**
  * Get an Item
  */
-class resourcePermissionsGetProcessor extends modObjectGetProcessor {
+class resourcePermissionsGetProcessor extends \AdminTools\Compat\modObjectGetProcessor {
     public $objectType = 'admintools_permissions';
     public $classKey = 'adminToolsPermissions';
     public $permission = 'access_permissions';

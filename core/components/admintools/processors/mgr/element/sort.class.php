@@ -7,7 +7,7 @@
  * @package modx
  * @subpackage processors.layout.tree.element
  */
-class modElementSortProcessor extends modProcessor {
+class modElementSortProcessor extends \AdminTools\Compat\modProcessor {
     public function checkPermissions() {
         return $this->modx->hasPermission('element_tree');
     }

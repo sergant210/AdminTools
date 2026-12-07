@@ -3,7 +3,7 @@
 /**
  * Remove resource permissions
  */
-class resourcePermissionsRemoveProcessor extends modObjectProcessor {
+class resourcePermissionsRemoveProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_permissions';
     public $classKey = 'adminToolsPermissions';
     public $permission = 'access_permissions';

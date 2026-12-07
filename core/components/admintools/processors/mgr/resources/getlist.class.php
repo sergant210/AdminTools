@@ -2,7 +2,7 @@
 /**
  * Get all resources of the specified template
  */
-class templatesResourcesGetListProcessor extends modObjectGetListProcessor {
+class templatesResourcesGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor {
     public $objectType = 'modResource';
 	public $classKey = 'modResource';
     public $languageTopics = array('admintools:default');
@@ -13,7 +13,7 @@ class templatesResourcesGetListProcessor extends modObjectGetListProcessor {
     /**
      * @return mixed
      */
-    public function prepareQueryBeforeCount(xPDOQuery $c) {
+    public function prepareQueryBeforeCount($c) {
         $tid = $this->getProperty('tid');
         if ($tid) {
             $c->where(array(
@@ -29,7 +29,7 @@ class templatesResourcesGetListProcessor extends modObjectGetListProcessor {
      *
      * @return array
      */
-    public function prepareRow(xPDOObject $object) {
+    public function prepareRow($object) {
         $array = $object->toArray();
         $array['pagetitle'] = '<a href="index.php?a=resource/update&id='. $array['id'] . '">' . $array['pagetitle'] . '</a>';
 

@@ -5,16 +5,16 @@
  */
 class AdminTools
 {
-    /* @var modX $modx */
+    /* @var object $modx */
     public $modx;
     public $initialized = [];
     protected $config = [];
 
     /**
-     * @param modX $modx
+     * @param object $modx
      * @param array $config
      */
-    function __construct(modX $modx, array $config = [])
+    function __construct($modx, array $config = [])
     {
         $this->modx = $modx;
         $corePath = $this->modx->getOption('admintools_core_path', $config, $this->modx->getOption('core_path') . 'components/admintools/');
@@ -280,7 +280,7 @@ class AdminTools
             $fields[$key] = $data;
             $profile->set('extended', $fields);
             if (!$profile->save()) {
-                $this->modx->log(modX::LOG_LEVEL_ERROR, '[' . __METHOD__ . '] Could not save extended fields = ' . print_r($fields, 1));
+                $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[' . __METHOD__ . '] Could not save extended fields = ' . print_r($fields, 1));
             }
         }
     }
@@ -339,7 +339,7 @@ class AdminTools
         if (class_exists('atCacheManager')) {
             $this->modx->cacheManager = new atCacheManager($this->modx);
         } else {
-            $this->modx->log(modX::LOG_LEVEL_ERROR, '[AdminTools] atCacheManager class is not available, skipping selective resource cache handler');
+            $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[AdminTools] atCacheManager class is not available, skipping selective resource cache handler');
         }
     }
 
@@ -392,7 +392,7 @@ class AdminTools
     protected function getLoginUser($uid)
     {
         $cacheManager = $this->modx->getCacheManager();
-        return $cacheManager->get($uid, [xPDO::OPT_CACHE_KEY => 'admintools/login']);
+        return $cacheManager->get($uid, ['cache_key' => 'admintools/login']);
     }
 
     /**
@@ -415,8 +415,8 @@ class AdminTools
             'uid' => $uid,
         ];
         $cacheManager = $this->modx->getCacheManager();
-        return  $cacheManager->set($token, $payload, $ttl, [xPDO::OPT_CACHE_KEY => 'admintools/login']) &&
-                $cacheManager->set($uid, $token, $ttl, [xPDO::OPT_CACHE_KEY => 'admintools/login']);
+        return  $cacheManager->set($token, $payload, $ttl, ['cache_key' => 'admintools/login']) &&
+                $cacheManager->set($uid, $token, $ttl, ['cache_key' => 'admintools/login']);
     }
 
     /**
@@ -435,7 +435,7 @@ class AdminTools
                 return true;
             }
         }*/
-        return $this->modx->getCacheManager()->get($token, [xPDO::OPT_CACHE_KEY => 'admintools/login']);
+        return $this->modx->getCacheManager()->get($token, ['cache_key' => 'admintools/login']);
     }
 
     /**
@@ -447,8 +447,8 @@ class AdminTools
     {
         $cacheManager = $this->modx->getCacheManager();
 
-        return  $cacheManager->delete($token, [xPDO::OPT_CACHE_KEY => 'admintools/login']) &&
-                $cacheManager->delete($uid, [xPDO::OPT_CACHE_KEY => 'admintools/login']);
+        return  $cacheManager->delete($token, ['cache_key' => 'admintools/login']) &&
+                $cacheManager->delete($uid, ['cache_key' => 'admintools/login']);
     }
 
     protected function loginDataValidate(array $data = [])
@@ -850,7 +850,7 @@ class AdminTools
      */
     protected function logCacheWarmupError($url, $reason)
     {
-        $level = defined('modX::LOG_LEVEL_WARN') ? modX::LOG_LEVEL_WARN : 2;
+        $level = $this->modx::LOG_LEVEL_WARN;
         $this->modx->log($level, '[AdminTools] Resource cache warmup failed for ' . $url . ': ' . $reason);
     }
 

@@ -3,7 +3,7 @@
 /**
  * Add resource permissions
  */
-class resourcePermissionsCreateProcessor extends modObjectCreateProcessor {
+class resourcePermissionsCreateProcessor extends \AdminTools\Compat\modObjectCreateProcessor {
 	public $objectType = 'admintools_permissions';
 	public $classKey = 'adminToolsPermissions';
 	public $permission = 'access_permissions';

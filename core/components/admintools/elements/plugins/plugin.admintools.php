@@ -1,6 +1,7 @@
 <?php
 /** @var array $scriptProperties */
 $path = $modx->getOption('admintools_core_path', null, $modx->getOption('core_path') . 'components/admintools/') . 'services/';
+require_once $path . 'compat.php';
 /** @var AdminTools $AdminTools */
 $AdminTools = $modx->getService('admintools', 'AdminTools', $path);
 $elementType = null;
@@ -27,7 +28,7 @@ if ($AdminTools instanceof AdminTools) {
             }
             break;
         case 'OnDocFormSave':
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, false) && $modx->event->params['mode'] === modSystemEvent::MODE_UPD) {
+            if ($modx->getOption('admintools_clear_only_resource_cache', null, false) && ($modx->event->params['mode'] ?? '') === 'upd') {
                 if ($resource->get('syncsite')) {
                     $AdminTools->clearResourceCache($resource);
                 }

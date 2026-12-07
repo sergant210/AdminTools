@@ -3,7 +3,7 @@
 /**
  * Create a note
  */
-class adminToolsNoteCreateProcessor extends modObjectCreateProcessor {
+class adminToolsNoteCreateProcessor extends \AdminTools\Compat\modObjectCreateProcessor {
 	public $objectType = 'admintools_notes';
 	public $classKey = 'adminNotes';
 	//public $languageTopics = array('admintools');

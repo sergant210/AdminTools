@@ -2,7 +2,7 @@
 /**
  * Export notes
  */
-class adminToolsExportNotesProcessor extends modObjectProcessor{
+class adminToolsExportNotesProcessor extends \AdminTools\Compat\modObjectProcessor{
     public $objectType = 'admintools_notes';
     public $classKey = 'adminNotes';
     //public $languageTopics = array('admintools');

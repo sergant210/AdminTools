@@ -3,7 +3,7 @@
 /**
  * Update note text
  */
-class adminToolsNoteUpdateProcessor extends modObjectUpdateProcessor {
+class adminToolsNoteUpdateProcessor extends \AdminTools\Compat\modObjectUpdateProcessor {
 	public $objectType = 'admintools_notes';
 	public $classKey = 'adminNotes';
 //	public $languageTopics = array('admintools');

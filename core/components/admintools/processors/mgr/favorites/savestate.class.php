@@ -2,7 +2,7 @@
 /**
  * Save the state of Favorite Elements
  */
-class atFavoritesSaveStateProcessor extends modProcessor {
+class atFavoritesSaveStateProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
     public $languageTopics = array('admintools:default');
 //	public $classKey = '';

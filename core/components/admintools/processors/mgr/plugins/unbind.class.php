@@ -3,7 +3,7 @@
 /**
  * Unbind plugin from event
  */
-class adminToolsEventPluginRemoveProcessor extends modObjectProcessor {
+class adminToolsEventPluginRemoveProcessor extends \AdminTools\Compat\modObjectProcessor {
     public $objectType = 'admintools_plugin';
     public $classKey = 'modPluginEvent';
 //    public $languageTopics = array('admintools:default');

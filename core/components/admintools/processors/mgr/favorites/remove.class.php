@@ -2,7 +2,7 @@
 /**
  * Removean element from the favorite list
  */
-class atFavoritesRemoveElementProcessor extends modProcessor {
+class atFavoritesRemoveElementProcessor extends \AdminTools\Compat\modProcessor {
     public $objectType = 'admintools';
 //	public $classKey = '';
     public $languageTopics = array('admintools:default');

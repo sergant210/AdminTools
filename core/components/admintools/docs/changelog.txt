@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added MODX 3 xPDO package model (PSR-4 namespace/metadata v3.0, InnoDB schema) with MODX 2 legacy model compatibility and MyISAM->InnoDB upgrade migration [#43].
 - Hardened manager connector bootstrap (config.core.php discovery, clear config errors) and denied unauthorized connector access [#46].
 - Replaced removed MODX 3 REST client in resource cache warmup with safe HTTP fallback (no fatal when site is unavailable) [#44].
+- Added MODX 2/3 class compatibility layer and migrated service/index/plugin/processors away from deprecated short core class names [#42].
 
 ## [1.15.3-pl]
 

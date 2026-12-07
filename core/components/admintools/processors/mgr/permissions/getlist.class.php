@@ -2,7 +2,7 @@
 /**
  * Get permissions
  */
-class ResourcePermissionsGetListProcessor extends modObjectGetListProcessor {
+class ResourcePermissionsGetListProcessor extends \AdminTools\Compat\modObjectGetListProcessor {
     public $objectType = 'admintools_permissions';
 	public $classKey = 'adminToolsPermissions';
     //public $languageTopics = array('admintools:default');
@@ -13,7 +13,7 @@ class ResourcePermissionsGetListProcessor extends modObjectGetListProcessor {
     /**
      * @return mixed
      */
-    public function prepareQueryBeforeCount(xPDOQuery $c) {
+    public function prepareQueryBeforeCount($c) {
         $rid = trim($this->getProperty('resource'));
         $c->setClassAlias('Permissions');
         $c->leftJoin('modUserProfile','User', 'Permissions.principal = User.internalKey AND Permissions.principal_type = "usr"');
@@ -28,9 +28,9 @@ class ResourcePermissionsGetListProcessor extends modObjectGetListProcessor {
         return $c;
     }
     //TODO Debug
-    public function prepareQueryAfterCount(xPDOQuery $c) {
+    public function prepareQueryAfterCount($c) {
 //        $c->prepare();
-//        $this->modx->log(modX::LOG_LEVEL_ERROR, $c->toSQL());
+//        $this->modx->log($this->modx::LOG_LEVEL_ERROR, $c->toSQL());
         return $c;
     }
     /**
@@ -38,7 +38,7 @@ class ResourcePermissionsGetListProcessor extends modObjectGetListProcessor {
      *
      * @return array
      */
-    public function prepareRow(xPDOObject $object) {
+    public function prepareRow($object) {
         $array = $object->toArray();
         switch ($array['principal_type']) {
             case 'all':
