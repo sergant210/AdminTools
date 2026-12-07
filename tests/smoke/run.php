@@ -1,4 +1,5 @@
 <?php
+
 /**
  * AdminTools smoke test for MODX 2/3.
  *
@@ -356,6 +357,32 @@ try {
 }
 $connector = rtrim($baseUrl, '/') . '/assets/components/admintools/connector.php';
 $smokePluginName = 'smoke_test_plugin_' . time();
+
+// Unauthorized connector request must be denied (issue #46).
+$unauthCookieFile = tempnam(sys_get_temp_dir(), 'at-smoke-unauth-');
+$before = is_file($logPath) ? (int)filesize($logPath) : 0;
+$unauthResp = httpRequest($connector . '?' . http_build_query(['action' => 'mgr/notes/getlist', 'start' => 0, 'limit' => 1]), 'GET', [], [], $unauthCookieFile);
+$unauthBody = (string)$unauthResp['body'];
+$unauthJson = json_decode($unauthBody, true);
+$unauthHttpDenied = in_array((int)$unauthResp['code'], [301, 302, 401, 403], true);
+$unauthLooksLikeLogin = stripos($unauthBody, 'modx-login') !== false || stripos($unauthBody, 'manager/login') !== false;
+$unauthMessage = is_array($unauthJson) ? (string)($unauthJson['message'] ?? '') : '';
+$unauthJsonDenied = is_array($unauthJson)
+    && empty($unauthJson['success'])
+    && ($unauthHttpDenied || stripos($unauthMessage, 'denied') !== false || stripos($unauthMessage, 'access') !== false || stripos($unauthMessage, 'доступ') !== false || stripos($unauthMessage, 'permission') !== false);
+$unauthNoData = !(is_array($unauthJson) && !empty($unauthJson['success']) && isset($unauthJson['results']));
+$unauthDenied = $unauthNoData && ($unauthJsonDenied || $unauthHttpDenied || $unauthLooksLikeLogin);
+$unauthBadLog = [];
+foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+    $l = (string)$line;
+    if ($l === '') continue;
+    $isFatal = containsAny($l, ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php']);
+    $isAdmTools = stripos($l, 'admintools') !== false || stripos($l, 'modcachemanager.class.php') !== false;
+    $isBadLevel = containsAny($l, ['PHP Warning', 'PHP Deprecated', 'Deprecated']);
+    if ($isFatal || ($isAdmTools && $isBadLevel)) $unauthBadLog[] = trim($l);
+}
+@unlink($unauthCookieFile);
+ok('Connector unauthorized request is denied', $unauthResp['error'] === '' && $unauthDenied && count($unauthBadLog) === 0, 'code=' . $unauthResp['code'] . ' body=' . substr(trim($unauthBody), 0, 160) . ' log=' . implode(' | ', array_slice($unauthBadLog, 0, 2)));
 $checksList = [
     // notes
     ['mgr/notes/getlist', 'GET', ['start' => 0, 'limit' => 20], true],
