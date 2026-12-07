@@ -22,5 +22,16 @@ jobs:
           php-version: "8.2"
           coverage: none
 
+      - name: JS syntax check
+        run: |
+          for f in assets/components/admintools/js/mgr/*.js assets/components/admintools/js/mgr/*/*.js assets/components/admintools/js/mgr/*/*/*.js; do
+            if [ -f "$f" ]; then
+              node --check "$f"
+            fi
+          done
+
+      - name: JS unit tests
+        run: node --test tests/js/*.test.mjs
+
       - name: Run legacy MODX API guard
         run: php tests/guard/legacy_api_guard.php
