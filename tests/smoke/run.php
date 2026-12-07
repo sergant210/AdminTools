@@ -395,7 +395,7 @@ $checksList = [
     ['mgr/plugins/getplugins', 'GET', ['start' => 0, 'limit' => 20], false],
     ['mgr/plugins/bind', 'POST', ['event' => '', 'plugin' => 0], false],
     ['mgr/plugins/unbind', 'POST', ['event' => '', 'plugin' => 0], false],
-    ['mgr/plugins/create', 'POST', ['name' => 'smoke_test_plugin_' . time(), 'category' => 0], false],
+    ['mgr/plugins/create', 'POST', ['name' => 'smoke_test_plugin_' . time(), 'category' => 0, 'description' => 'AdminTools smoke test plugin'], true],
     ['mgr/plugins/updatefromgrid', 'POST', ['data' => '{}'], false],
 ];
 foreach ($checksList as [$action, $method, $params, $expectSuccess]) {

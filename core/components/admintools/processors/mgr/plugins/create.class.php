@@ -1,5 +1,4 @@
 <?php
-require_once MODX_CORE_PATH.'model/modx/processors/element/create.class.php';
 /**
  * Creates a plugin
  *
@@ -16,13 +15,41 @@ require_once MODX_CORE_PATH.'model/modx/processors/element/create.class.php';
  *
  * @package admintools
  */
-class adminToolsPluginCreateProcessor extends modElementCreateProcessor {
+
+if (!class_exists('AdminToolsPluginCreateProcessorBase', false)) {
+    if (class_exists(\MODX\Revolution\Processors\Element\Create::class)) {
+        class_alias(\MODX\Revolution\Processors\Element\Create::class, 'AdminToolsPluginCreateProcessorBase');
+    } elseif (class_exists('modElementCreateProcessor')) {
+        class_alias('modElementCreateProcessor', 'AdminToolsPluginCreateProcessorBase');
+    } else {
+        $legacyCreateProcessor = defined('MODX_CORE_PATH')
+            ? MODX_CORE_PATH . 'model/modx/processors/element/create.class.php'
+            : null;
+        if ($legacyCreateProcessor && is_file($legacyCreateProcessor)) {
+            require_once $legacyCreateProcessor;
+        }
+        if (class_exists('modElementCreateProcessor')) {
+            class_alias('modElementCreateProcessor', 'AdminToolsPluginCreateProcessorBase');
+        } else {
+            throw new RuntimeException('AdminTools: compatible element create processor base class not found');
+        }
+    }
+}
+
+class adminToolsPluginCreateProcessor extends AdminToolsPluginCreateProcessorBase {
     public $classKey = 'modPlugin';
     public $languageTopics = array('plugin','category','element');
     public $permission = 'new_plugin';
     public $objectType = 'plugin';
     public $beforeSaveEvent = 'OnBeforePluginFormSave';
     public $afterSaveEvent = 'OnPluginFormSave';
+
+    public function initialize() {
+        if (class_exists(\MODX\Revolution\modPlugin::class)) {
+            $this->classKey = \MODX\Revolution\modPlugin::class;
+        }
+        return parent::initialize();
+    }
 
     public function afterSave() {
         $this->saveEvents();
@@ -38,14 +65,29 @@ class adminToolsPluginCreateProcessor extends modElementCreateProcessor {
         $events = $this->getProperty('events', null);
         if (!empty($events)) {
             $events = is_array($events) ? $events : $this->modx->fromJSON($events);
+            $processor = class_exists(\MODX\Revolution\Processors\Element\Plugin\Event\Update::class)
+                ? \MODX\Revolution\Processors\Element\Plugin\Event\Update::class
+                : 'element/plugin/event/update';
             foreach ($events as $event) {
+                $eventName = is_array($event) ? ($event['name'] ?? $event['event'] ?? null) : $event;
+                if (empty($eventName)) {
+                    continue;
+                }
                 $properties = array(
                     'plugin' => $this->object->get('id'),
-                    'event' => $event,
-                    'enabled' => true,
+                    'event' => $eventName,
+                    'enabled' => isset($event['enabled']) ? (bool)$event['enabled'] : true,
                 );
+                if (is_array($event)) {
+                    if (isset($event['priority'])) {
+                        $properties['priority'] = (int)$event['priority'];
+                    }
+                    if (isset($event['propertyset'])) {
+                        $properties['propertyset'] = (int)$event['propertyset'];
+                    }
+                }
                 /** @var modProcessorResponse $response */
-                $response = $this->modx->runProcessor('element/plugin/event/update', $properties);
+                $response = $this->modx->runProcessor($processor, $properties);
                 if ($response->isError()) {
                     $this->modx->log(modX::LOG_LEVEL_ERROR, $response->getMessage() . print_r($properties, true));
                 }
