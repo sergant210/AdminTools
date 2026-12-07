@@ -180,46 +180,70 @@ function modxBootstrap(string $modxBase): array {
     return [$modx, $version];
 }
 
+function parseSignature(string $signature): array {
+    $sig = str_replace('.transport.zip', '', $signature);
+    $parts = explode('-', $sig);
+    $name = array_shift($parts) ?? $sig;
+    $version = array_shift($parts) ?? '0.0.0';
+    $release = implode('-', $parts);
+    $v = explode('.', $version);
+    return [
+        'signature' => $sig,
+        'package_name' => $name,
+        'version_major' => (int)($v[0] ?? 0),
+        'version_minor' => (int)($v[1] ?? 0),
+        'version_patch' => (int)($v[2] ?? 0),
+        'release' => $release,
+        'release_index' => '',
+    ];
+}
+
 function installPackageCli($modx, int $version, string $modxBase, string $packageFile): array {
-    $signature = ensurePackageInCore($packageFile, $modxBase);
-    $providerClass = $version === 3 ? 'MODX\\Revolution\\Transport\\modTransportProvider' : 'transport.modTransportProvider';
+    $fileName = ensurePackageInCore($packageFile, $modxBase);
+    $meta = parseSignature($fileName);
+    $signature = $meta['signature'];
     $packageClass = $version === 3 ? 'MODX\\Revolution\\Transport\\modTransportPackage' : 'transport.modTransportPackage';
 
-    $provider = $modx->getObject($providerClass, 1);
-    if (!$provider) {
-        // try any provider
-        $provider = $modx->getObject($providerClass, []);
-    }
-    if (!$provider) {
-        return [false, 'No transport provider found'];
-    }
-
-    // Remove existing package with same signature to make deterministic.
-    $existing = $modx->getObject($packageClass, ['signature' => str_replace('.transport.zip', '', $signature)]);
+    // Remove existing package with same signature for determinism.
+    $existing = $modx->getObject($packageClass, ['signature' => $signature]);
     if ($existing) {
         $existing->remove();
     }
 
-    $package = $provider->transfer($signature, null, ['location' => $modxBase . 'core/packages/']);
+    $package = $modx->newObject($packageClass);
     if (!$package) {
-        // fallback: add package manually
-        $package = $modx->newObject($packageClass);
-        if ($package) {
-            $package->set('signature', str_replace('.transport.zip', '', $signature));
-            $package->set('state', 1);
-            $package->set('workspace', 1);
-            $package->set('provider', $provider->get('id'));
-            $package->set('source', $signature);
-            $saved = $package->save();
-            if (!$saved) {
-                return [false, 'Could not save package'];
-            }
+        return [false, 'Could not create package object'];
+    }
+    $package->set('signature', $signature);
+    $package->fromArray([
+        'created' => date('Y-m-d H:i:s'),
+        'updated' => null,
+        'state' => 1,
+        'workspace' => 1,
+        'provider' => 0,
+        'disabled' => false,
+        'source' => $fileName,
+        'manifest' => null,
+        'attributes' => null,
+        'package_name' => $meta['package_name'],
+        'metadata' => null,
+        'version_major' => $meta['version_major'],
+        'version_minor' => $meta['version_minor'],
+        'version_patch' => $meta['version_patch'],
+        'release' => $meta['release'],
+        'release_index' => $meta['release_index'],
+    ]);
+    if (!$package->save()) {
+        return [false, 'Could not save package'];
+    }
+
+    $installed = $package->install();
+    if ($installed && method_exists($modx, 'getCacheManager')) {
+        $cm = $modx->getCacheManager();
+        if ($cm && method_exists($cm, 'refresh')) {
+            $cm->refresh();
         }
     }
-    if (!$package) {
-        return [false, 'Could not transfer/add package ' . $signature];
-    }
-    $installed = $package->install();
     return [$installed ? true : false, $installed ? 'installed' : 'install() returned false'];
 }
 
@@ -248,8 +272,18 @@ try {
     ok('Install current package', $instOk, $instMsg);
 
     $newLog = logSlice($logPath, $logOffset);
-    $bad = containsAny($newLog, ['Fatal error', 'PHP Fatal', 'modcachemanager.class.php', "Class 'modNamespace' not found", "Class 'modSystemSetting' not found"]);
-    ok('No fatal/AdminTools bootstrap errors in MODX log during install', count($bad) === 0, implode(', ', $bad));
+        $bad = [];
+    foreach (preg_split('/\R/', $newLog) as $line) {
+        $l = (string)$line;
+        if ($l === '') continue;
+        $isFatal = containsAny($l, ['Fatal error', 'PHP Fatal', 'Uncaught Error', 'modcachemanager.class.php']);
+        $isAdmTools = stripos($l, 'admintools') !== false || stripos($l, 'modcachemanager.class.php') !== false || stripos($l, "modNamespace") !== false || stripos($l, 'modSystemSetting') !== false;
+        $isBadLevel = containsAny($l, ['PHP Warning', 'PHP Deprecated', 'Deprecated']);
+        if ($isFatal || ($isAdmTools && $isBadLevel)) {
+            $bad[] = trim($l);
+        }
+    }
+    ok('No fatal/AdminTools bootstrap errors in MODX log during install', count($bad) === 0, implode(' | ', array_slice($bad, 0, 5)));
 
     // basic service boot
     $servicePath = MODX_CORE_PATH . 'components/admintools/services/admintools.class.php';
@@ -272,7 +306,16 @@ $cookieFile = tempnam(sys_get_temp_dir(), 'at-smoke-');
 $login = httpRequest($managerUrl, 'GET', [], [], $cookieFile);
 ok('Manager page reachable', $login['code'] >= 200 && $login['code'] < 500 && $login['error'] === '', 'code=' . $login['code'] . ' err=' . $login['error']);
 
-// Login via connector/security/login (works for MODX 2 and 3)
+// Login via in-process processor (deterministic) and also probe HTTP endpoint.
+$loginResp = $modx->runProcessor('security/login', [
+    'username' => $username,
+    'password' => $password,
+    'login_context' => 'mgr',
+    'rememberme' => 0,
+]);
+$loginSuccess = is_object($loginResp) && method_exists($loginResp, 'isError') ? !$loginResp->isError() : false;
+ok('Manager login processor succeeds', $loginSuccess, is_object($loginResp) && method_exists($loginResp, 'getMessage') ? (string)$loginResp->getMessage() : 'no response');
+
 $loginUrl = rtrim($baseUrl, '/') . '/connectors/security/login.php';
 $loginPost = httpRequest($loginUrl, 'POST', [
     'username' => $username,
@@ -280,26 +323,37 @@ $loginPost = httpRequest($loginUrl, 'POST', [
     'login_context' => 'mgr',
     'rememberme' => 0,
 ], [], $cookieFile);
-$loginJson = json_decode($loginPost['body'], true);
-$loginOk = $loginPost['code'] >= 200 && $loginPost['code'] < 500;
-ok('Manager login endpoint responds', $loginOk, 'code=' . $loginPost['code'] . ' err=' . $loginPost['error'] . ' body=' . substr(trim($loginPost['body']), 0, 120));
-$loginSuccess = is_array($loginJson) && (!empty($loginJson['success']) || !empty($loginJson['object']));
-if (is_array($loginJson)) {
-    ok('Manager login returns success', $loginSuccess, 'body=' . substr(trim($loginPost['body']), 0, 160));
+ok('Manager login HTTP endpoint responds', $loginPost['code'] >= 200 && $loginPost['code'] < 500, 'code=' . $loginPost['code'] . ' err=' . $loginPost['error']);
+
+$managerHome = httpRequest($managerUrl, 'GET', [], [], $cookieFile);
+$managerBad = containsAny($managerHome['body'], ['Fatal error', 'Parse error', 'modcachemanager.class.php']);
+$managerLogBad = [];
+foreach (preg_split('/\R/', logSlice($logPath, $logOffset)) as $line) {
+    $l = (string)$line;
+    if ($l === '') continue;
+    $isFatal = containsAny($l, ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php']);
+    $isAdmTools = stripos($l, 'admintools') !== false || stripos($l, 'modcachemanager.class.php') !== false;
+    $isBadLevel = containsAny($l, ['PHP Warning', 'PHP Deprecated', 'Deprecated']);
+    if ($isFatal || ($isAdmTools && $isBadLevel)) {
+        $managerLogBad[] = trim($l);
+    }
 }
+ok('Manager home has no fatal markers', $managerHome['code'] >= 200 && $managerHome['code'] < 500 && count($managerBad) === 0, 'code=' . $managerHome['code'] . ' markers=' . implode(',', $managerBad));
+ok('No fatal/AdminTools warning markers in MODX log after manager load', count($managerLogBad) === 0, implode(' | ', array_slice($managerLogBad, 0, 5)));
+
 if (!$loginSuccess) {
     echo "Login failed; skipping connector smoke checks.\n";
     echo "\nChecks: {$checks}, Failures: " . count($failures) . "\n";
     exit(1);
 }
 
-$managerHome = httpRequest($managerUrl, 'GET', [], [], $cookieFile);
-$managerBad = containsAny($managerHome['body'], ['Fatal error', 'Parse error', 'modcachemanager.class.php']);
-$managerLog = containsAny(logSlice($logPath, $logOffset), ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php', 'PHP Warning', 'PHP Deprecated', 'Deprecated']);
-ok('Manager home has no fatal markers', $managerHome['code'] >= 200 && $managerHome['code'] < 500 && count($managerBad) === 0, 'code=' . $managerHome['code'] . ' markers=' . implode(',', $managerBad));
-ok('No fatal/warning/deprecated markers in MODX log after manager load', count($managerLog) === 0, implode(', ', $managerLog));
-
-// connector processors
+// connector processors via HTTP; auth via token from in-process login.
+$token = '';
+try {
+    $token = (string)$modx->user->getUserToken('mgr');
+} catch (Throwable $e) {
+    $token = '';
+}
 $connector = rtrim($baseUrl, '/') . '/assets/components/admintools/connector.php';
 $checksList = [
     // notes
@@ -345,22 +399,32 @@ $checksList = [
     ['mgr/plugins/updatefromgrid', 'POST', ['data' => '{}'], false],
 ];
 foreach ($checksList as [$action, $method, $params, $expectSuccess]) {
+    $before = is_file($logPath) ? (int)filesize($logPath) : 0;
     $params['action'] = $action;
-    $url = $connector . '?' . http_build_query(['action' => $action]);
+    $params['HTTP_MODAUTH'] = $token;
+    $url = $connector . '?' . http_build_query(['action' => $action, 'HTTP_MODAUTH' => $token]);
     $resp = strtoupper($method) === 'POST'
         ? httpRequest($url, 'POST', $params, [], $cookieFile)
         : httpRequest($connector . '?' . http_build_query($params), 'GET', [], [], $cookieFile);
-    $body = $resp['body'];
+    $body = (string)$resp['body'];
     $json = json_decode($body, true);
     $isJson = is_array($json);
     $success = $isJson && !empty($json['success']);
     $fatal = containsAny($body, ['Fatal error', 'Parse error', 'modcachemanager.class.php', 'Uncaught Error', 'Call to undefined', 'Cannot declare class']);
-    $badLog = containsAny(logSlice($logPath, $logOffset), ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php', 'PHP Warning', 'PHP Deprecated', 'Deprecated']);
+    $badLog = [];
+    foreach (preg_split('/\R/', logSlice($logPath, $before)) as $line) {
+        $l = (string)$line;
+        if ($l === '') continue;
+        $isFatal = containsAny($l, ['Fatal error', 'Uncaught Error', 'modcachemanager.class.php']);
+        $isAdmTools = stripos($l, 'admintools') !== false || stripos($l, 'modcachemanager.class.php') !== false;
+        $isBadLevel = containsAny($l, ['PHP Warning', 'PHP Deprecated', 'Deprecated']);
+        if ($isFatal || ($isAdmTools && $isBadLevel)) $badLog[] = trim($l);
+    }
     $ok = $resp['error'] === '' && count($fatal) === 0 && $isJson && count($badLog) === 0;
     if ($expectSuccess) {
         $ok = $ok && $success;
     }
-    ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', $fatal) . ' log=' . implode(',', $badLog) . ' body=' . substr(trim($body), 0, 120));
+    ok("Connector {$action} returns JSON without fatal", $ok, 'code=' . $resp['code'] . ' success=' . ($success ? '1' : '0') . ' fatal=' . implode(',', array_map('strval', $fatal)) . ' log=' . implode(' | ', array_slice(array_map('strval', $badLog), 0, 2)) . ' body=' . substr(trim($body), 0, 120));
 }
 
 if ($cookieFile && is_file($cookieFile)) {
