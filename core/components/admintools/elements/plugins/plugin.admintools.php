@@ -73,7 +73,7 @@ if ($AdminTools instanceof AdminTools) {
             var tmpl = Ext.getCmp("modx-resource-template");
             if (tmpl.getValue()) tmpl.label.update(_("resource_template") + "&nbsp;&nbsp;<a href=\"?a=element/template/update&id=" + tmpl.getValue() + "\"><i class=\"icon icon-external-link\"></i></a>");';
             }
-            if ($modx->getOption('admintools_clear_only_resource_cache', null, true) && $modx->event->params['mode'] != modSystemEvent::MODE_NEW) {
+            if ($modx->getOption('admintools_clear_only_resource_cache', null, true) && ($modx->event->params['mode'] ?? '') !== 'new') {
                 $_html['create_resource_cache'] = '
             var cb = Ext.create({
                 xtype: "xcheckbox",

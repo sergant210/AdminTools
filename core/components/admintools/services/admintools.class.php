@@ -520,14 +520,14 @@ class AdminTools
         $this->modx->eventMap['OnManagerPageBeforeRender'][$id] = $id;
         $this->modx->eventMap['OnManagerAuthentication'][$id] = $id;
         $this->modx->setOption('admintools_user_can_login', true);
-        /** @var modProcessorResponse $response */
+        /** @var object|mixed $response */
         $response = $this->modx->runProcessor('security/login', $data);
-        if (($response instanceof modProcessorResponse) && !$response->isError()) {
+        if (is_object($response) && method_exists($response, 'isError') && !$response->isError()) {
             $this->deleteLoginState($token, $uid);
             $this->modx->sendRedirect($this->getManagerUrl());
         } else {
-            $errors = $response->getAllErrors();
-            $error_message = implode("\n", $errors);
+            $errors = (is_object($response) && method_exists($response, 'getAllErrors')) ? $response->getAllErrors() : array();
+            $error_message = !empty($errors) ? implode("\n", $errors) : 'An unexpected login response';
         }
 
         return $error_message;
