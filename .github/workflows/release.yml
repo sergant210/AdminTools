@@ -9,8 +9,81 @@ permissions:
   contents: write
 
 jobs:
-  build-package:
+  validate:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: Validate tag matches package version and changelog
+        id: meta
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(php -r "include '_build/build.config.php'; echo PKG_VERSION;")
+          PKG_RELEASE=$(php -r "include '_build/build.config.php'; echo PKG_RELEASE;")
+          EXPECTED_TAG="v${PKG_VERSION}-${PKG_RELEASE}"
+          VERSION="${PKG_VERSION}-${PKG_RELEASE}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          if [ "${GITHUB_REF_NAME}" != "${EXPECTED_TAG}" ]; then
+            echo "ERROR: tag ${GITHUB_REF_NAME} does not match package version ${EXPECTED_TAG}" >&2
+            exit 1
+          fi
+
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" {print; show=1; next}
+            show && /^## \[/ {exit}
+            show {print}
+          ' core/components/admintools/docs/changelog.txt > release-notes.md
+
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "ERROR: changelog section for ${VERSION} is missing or empty" >&2
+            exit 1
+          fi
+
+          BODY_ONLY=$(grep -v '^## \[' release-notes.md | grep -v '^[[:space:]]*$' || true)
+          if [ -z "$BODY_ONLY" ]; then
+            echo "ERROR: changelog section for ${VERSION} has no content" >&2
+            exit 1
+          fi
+
+          if [ "$VERSION" = "1.16.0-pl" ]; then
+            grep -q '#21' release-notes.md || { echo "ERROR: release notes must reference #21" >&2; exit 1; }
+            grep -q '#30' release-notes.md || { echo "ERROR: release notes must reference #30" >&2; exit 1; }
+            grep -Eqi 'MODX[[:space:]]*3|MODX 3' release-notes.md || { echo "ERROR: release notes must describe MODX 3 fixes" >&2; exit 1; }
+          fi
+
+          echo "Release notes:"
+          cat release-notes.md
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        modx:
+          - version: "2.8.8-pl"
+            url: "https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip"
+            label: "modx2"
+          - version: "3.2.4-pl"
+            url: "https://modx.s3.amazonaws.com/releases/3.2.4/modx-3.2.4-pl.zip"
+            label: "modx3"
+
     services:
       mysql:
         image: mysql:8.0
@@ -35,18 +108,15 @@ jobs:
           extensions: pdo_mysql, mysqli, gd, zip, json, xml, mbstring, curl
           coverage: none
 
-      - name: Download MODX builder (2.8.8-pl)
+      - name: Download MODX builder (${{ matrix.modx.version }})
         run: |
-          curl -fsSL -o modx.zip https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip
+          curl -fsSL -o modx.zip "${{ matrix.modx.url }}"
           unzip -q modx.zip
-          mv modx-2.8.8-pl modx
+          mv "modx-${{ matrix.modx.version }}" modx
           rm modx.zip
 
       - name: Install MODX builder (CLI)
         run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1 modx_
-
-      - name: Disable local auto-install for release build
-        run: sed -i "s/define('PKG_AUTO_INSTALL', true);/define('PKG_AUTO_INSTALL', false);/" _build/build.config.php
 
       - name: Build transport package
         env:
@@ -55,14 +125,18 @@ jobs:
 
       - name: Collect and verify transport package
         run: |
+          set -euo pipefail
           mkdir -p _packages
           find . -name 'admintools-*.transport.zip' -not -path './.git/*' -not -path './_packages/*' -exec cp -t _packages {} +
           ls -la _packages/
-          test -n "$(ls _packages/admintools-*.transport.zip 2>/dev/null)"
+          COUNT=$(ls _packages/admintools-*.transport.zip 2>/dev/null | wc -l | tr -d ' ')
+          test "$COUNT" = "1"
           python3 - <<'PY'
-          import glob, sys, zipfile
+          import glob, os, sys, zipfile
           zpath = glob.glob('_packages/admintools-*.transport.zip')[0]
-          needle = b'xPDO\\Transport\\xPDOObjectVehicle'
+          label = os.environ['MATRIX_MODX_LABEL']
+          namespaced = b'xPDO\\Transport\\xPDOObjectVehicle'
+          legacy = b"'vehicle_class' => 'xPDOObjectVehicle'"
           with zipfile.ZipFile(zpath) as zf:
               manifests = [
                   n for n in zf.namelist()
@@ -73,49 +147,39 @@ jobs:
                   sys.exit(1)
               for name in manifests:
                   data = zf.read(name)
-                  if needle in data:
+                  if label == 'modx2' and namespaced in data:
                       print(f'ERROR: namespaced vehicle class in {name}', file=sys.stderr)
                       sys.exit(1)
-                  print(f'OK: {name} has no namespaced xPDOObjectVehicle')
+                  if label == 'modx2' and legacy not in data:
+                      print(f'ERROR: expected legacy xPDOObjectVehicle in {name}', file=sys.stderr)
+                      sys.exit(1)
+                  print(f'OK: {zpath} / {name} manifest verified for {label}')
           print('package ready:', zpath)
           PY
+        env:
+          MATRIX_MODX_LABEL: ${{ matrix.modx.label }}
 
-      - name: Prepare target-named artifacts
+      - name: Prepare target-named artifact
         run: |
           set -euo pipefail
           PKG=$(ls _packages/admintools-*.transport.zip | grep -v -- '-modx[23]\.transport\.zip' | head -n 1)
           BASE=$(basename "$PKG" .transport.zip)
-          # Until #41 enables MODX 3 builder, publish the same MODX2-built package under both target labels.
-          cp "$PKG" "_packages/${BASE}-modx2.transport.zip"
-          cp "$PKG" "_packages/${BASE}-modx3.transport.zip"
-          echo "NOTE: modx2/modx3 artifacts are identical MODX2-built packages pending #41"
-          python3 -c "import glob,sys,zipfile; needle=b'xPDO\\\\Transport\\\\xPDOObjectVehicle'
-          bad=0
-          for zpath in sorted(glob.glob('_packages/admintools-*-modx2.transport.zip')+glob.glob('_packages/admintools-*-modx3.transport.zip')):
-            with zipfile.ZipFile(zpath) as zf:
-              manifests=[n for n in zf.namelist() if n.endswith('manifest.php') or n.endswith('/manifest') or n=='manifest']
-              if not manifests:
-                print('ERROR: no manifest in', zpath, file=sys.stderr); bad=1; continue
-              for name in manifests:
-                data=zf.read(name)
-                if needle in data:
-                  print(f'ERROR: namespaced vehicle class in {name} ({zpath})', file=sys.stderr); bad=1
-                else:
-                  print(f'OK: {zpath} / {name} has no namespaced xPDOObjectVehicle')
-          sys.exit(bad)"
+          EXPECTED_VERSION="${{ needs.validate.outputs.version }}"
+          echo "$BASE" | grep -q "$EXPECTED_VERSION" || { echo "ERROR: package name $BASE does not contain version $EXPECTED_VERSION" >&2; exit 1; }
+          cp "$PKG" "_packages/${BASE}-${{ matrix.modx.label }}.transport.zip"
+          rm -f "$PKG"
           ls -la _packages/
 
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: admintools-package
-          path: _packages/admintools-*.transport.zip
+          name: admintools-package-${{ matrix.modx.label }}
+          path: _packages/admintools-*-${{ matrix.modx.label }}.transport.zip
           if-no-files-found: error
 
   smoke:
-    needs: build-package
+    needs: [validate, build]
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.modx.label == 'modx3' }}
     strategy:
       fail-fast: false
       matrix:
@@ -165,7 +229,7 @@ jobs:
       - name: Download built package
         uses: actions/download-artifact@v4
         with:
-          name: admintools-package
+          name: admintools-package-${{ matrix.modx.label }}
           path: _packages
 
       - name: Download previous AdminTools package (upgrade baseline)
@@ -197,7 +261,8 @@ jobs:
         run: |
           PACKAGE=$(ls _packages/admintools-*-${{ matrix.modx.label }}.transport.zip 2>/dev/null | head -n 1 || true)
           if [ -z "$PACKAGE" ]; then
-            PACKAGE=$(ls _packages/admintools-*.transport.zip | grep -v '1.15.3-pl' | grep -v -- '-modx[23]\.transport\.zip' | head -n 1)
+            echo "ERROR: no package for label ${{ matrix.modx.label }}" >&2
+            exit 1
           fi
           UPGRADE_ARG=""
           if [ -f _packages/admintools-1.15.3-pl.transport.zip ]; then
@@ -230,29 +295,37 @@ jobs:
           if-no-files-found: ignore
 
   publish:
-    needs: [build-package, smoke]
+    needs: [validate, smoke]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
-      - name: Download built package
+      - name: Download release notes
         uses: actions/download-artifact@v4
         with:
-          name: admintools-package
+          name: release-notes
+          path: .
+
+      - name: Download MODX 2 package
+        uses: actions/download-artifact@v4
+        with:
+          name: admintools-package-modx2
           path: _packages
 
-      - name: Prepare release notes
+      - name: Download MODX 3 package
+        uses: actions/download-artifact@v4
+        with:
+          name: admintools-package-modx3
+          path: _packages
+
+      - name: Verify release artifacts
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          awk -v ver="$VERSION" '
-            $0 ~ "^## \\[" ver "(-pl)?\\]" {print; show=1; next}
-            show && /^## \[/ {exit}
-            show {print}
-          ' core/components/admintools/docs/changelog.txt > release-notes.md
-          if ! grep -q . release-notes.md; then
-            echo "WARN: no changelog section for ${VERSION}; using compare link fallback" >&2
-            echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/v${VERSION}" > release-notes.md
-          fi
+          set -euo pipefail
+          ls -la _packages/
+          test -f _packages/admintools-*-modx2.transport.zip
+          test -f _packages/admintools-*-modx3.transport.zip
+          test "$(ls _packages/admintools-*-modx2.transport.zip | wc -l | tr -d ' ')" = "1"
+          test "$(ls _packages/admintools-*-modx3.transport.zip | wc -l | tr -d ' ')" = "1"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
@@ -261,3 +334,4 @@ jobs:
             _packages/admintools-*-modx2.transport.zip
             _packages/admintools-*-modx3.transport.zip
           body_path: release-notes.md
+          generate_release_notes: false
