@@ -28,7 +28,7 @@ AdminTools.window.Permissions = function (config) {
 			anchor: '100%',
 			allowBlank: false,
 			listeners: {'select': {fn: function() {
-				var pricipalId = Ext.getCmp('admintools-window-permissions-principal').getValue();
+				let pricipalId = Ext.getCmp('admintools-window-permissions-principal').getValue();
 				if (pricipalId.indexOf('grp') == 0) {
 					Ext.getCmp('admintools-window-permissions-priority').enable();
 				} else {
@@ -69,7 +69,7 @@ AdminTools.window.Permissions = function (config) {
 	});
 	AdminTools.window.Permissions.superclass.constructor.call(this, config);
 	this.on('render', function() {
-		var principal = Ext.getCmp('admintools-window-permissions-principal'),
+		let principal = Ext.getCmp('admintools-window-permissions-principal'),
 			pricipalId = principal.getValue();
 		principal.focus(false, 300);
 		if (pricipalId.indexOf('grp') == 0) Ext.getCmp('admintools-window-permissions-priority').enable();
@@ -145,7 +145,7 @@ AdminTools.grid.Permissions = function (config) {
 		}],
 		listeners: {
 			rowDblClick: function (grid, rowIndex, e) {
-				var row = grid.store.getAt(rowIndex);
+				let row = grid.store.getAt(rowIndex);
 				this.updatePermission(grid,e,row);
 			}
 		},
@@ -158,15 +158,15 @@ AdminTools.grid.Permissions = function (config) {
 };
 Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 	getMenu: function (grid, rowIndex) {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 
-		var row = grid.getStore().getAt(rowIndex);
-		var menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
+		let row = grid.getStore().getAt(rowIndex);
+		let menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
 
 		this.addContextMenuItem(menu);
 	},
 	addPermission: function (btn, e) {
-		var w = MODx.load({
+		let w = MODx.load({
 			xtype: 'admintools-window-permissions',
 			action: 'mgr/permissions/add',
 			status: true,
@@ -196,7 +196,7 @@ Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 		else if (!this.menu.record) {
 			return false;
 		}
-		var id = this.menu.record.id;
+		let id = this.menu.record.id;
 
 		MODx.Ajax.request({
 			url: this.config.url,
@@ -207,7 +207,7 @@ Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 			listeners: {
 				success: {
 					fn: function (r) {
-						var w = MODx.load({
+						let w = MODx.load({
 							xtype: 'admintools-window-permissions',
 							action: 'mgr/permissions/update',
 							record: r,
@@ -236,7 +236,7 @@ Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 		});
 	},
 	removePermission: function () {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 		if (!ids.length) {
 			return false;
 		}
@@ -259,13 +259,13 @@ Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 		return true;
 	},
 	onClick: function (e) {
-		var elem = e.getTarget();
+		let elem = e.getTarget();
 		if (elem.nodeName == 'BUTTON') {
-			var row = this.getSelectionModel().getSelected();
+			let row = this.getSelectionModel().getSelected();
 			if (typeof(row) != 'undefined') {
-				var action = elem.getAttribute('action');
+				let action = elem.getAttribute('action');
 				if (action == 'showMenu') {
-					var ri = this.getStore().find('id', row.id);
+					let ri = this.getStore().find('id', row.id);
 					return this._showMenu(this, ri, e);
 				}
 				else if (typeof this[action] === 'function') {
@@ -277,9 +277,9 @@ Ext.extend(AdminTools.grid.Permissions, MODx.grid.Grid, {
 		return this.processEvent('click', e);
 	},
 	_getSelectedIds: function () {
-		var ids = [];
-		var selected = this.getSelectionModel().getSelections();
-		for (var i in selected) {
+		let ids = [];
+		let selected = this.getSelectionModel().getSelections();
+		for (let i in selected) {
 			if (!selected.hasOwnProperty(i)) {
 				continue;
 			}

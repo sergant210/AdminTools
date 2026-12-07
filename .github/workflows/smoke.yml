@@ -31,9 +31,11 @@ jobs:
 
       - name: JS syntax check
         run: |
-          node --check assets/components/admintools/js/mgr/elementlog.js
-          node --check assets/components/admintools/js/mgr/templates.js
-          node --check assets/components/admintools/js/mgr/notes.js
+          for f in assets/components/admintools/js/mgr/*.js assets/components/admintools/js/mgr/*/*.js assets/components/admintools/js/mgr/*/*/*.js; do
+            if [ -f "$f" ]; then
+              node --check "$f"
+            fi
+          done
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2

@@ -6,15 +6,15 @@ AdminTools.utils.renderBoolean = function (value, props, row) {
 };
 
 AdminTools.utils.getMenu = function (actions, grid, selected) {
-	var menu = [];
-	var cls, icon, title, action = '';
+	let menu = [];
+	let cls, icon, title, action = '';
 
-	for (var i in actions) {
+	for (let i in actions) {
 		if (!actions.hasOwnProperty(i)) {
 			continue;
 		}
 
-		var a = actions[i];
+		let a = actions[i];
 		if (!a['menu']) {
 			if (a == '-') {
 				menu.push('-');
@@ -53,13 +53,13 @@ AdminTools.utils.getMenu = function (actions, grid, selected) {
 
 
 AdminTools.utils.renderActions = function (value, props, row) {
-	var res = [];
-	var cls, icon, title, action, item = '';
-	for (var i in row.data.actions) {
+	let res = [];
+	let cls, icon, title, action, item = '';
+	for (let i in row.data.actions) {
 		if (!row.data.actions.hasOwnProperty(i)) {
 			continue;
 		}
-		var a = row.data.actions[i];
+		let a = row.data.actions[i];
 		if (!a['button']) {
 			continue;
 		}

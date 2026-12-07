@@ -225,7 +225,7 @@ AdminTools.grid.Plugins = function (config) {
 		}),
 		listeners: {
 			/*rowDblClick: function (grid, rowIndex, e) {
-				var row = grid.store.getAt(rowIndex);
+				let row = grid.store.getAt(rowIndex);
 				this.openElement(grid,e,row);
 			}*/
 		},
@@ -271,21 +271,21 @@ AdminTools.grid.Plugins = function (config) {
 };
 Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 	getMenu: function (grid, rowIndex) {
-		var ids = this._getSelectedIds();
+		let ids = this._getSelectedIds();
 
-		var row = grid.getStore().getAt(rowIndex);
-		var menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
+		let row = grid.getStore().getAt(rowIndex);
+		let menu = AdminTools.utils.getMenu(row.data['actions'], this, ids);
 
 		this.addContextMenuItem(menu);
 	},
 	saveRecord: function(e) {
-		var oldValue = +e.originalValue,
+		let oldValue = +e.originalValue,
 			newValue = e.value;
 		if (oldValue==newValue || newValue === '') {
 			e.record.reject();
 			return false;
 		}
-		var id = e.record.data.key;
+		let id = e.record.data.key;
 		id = id.substring(id.indexOf('_') + 1);
 		MODx.Ajax.request({
 			url: this.config.url,
@@ -315,7 +315,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		});
 	},
 	createPlugin: function (btn, e) {
-		var w = MODx.load({
+		let w = MODx.load({
 			xtype: 'admintools-quick-create-plugin',
 			listeners: {
 				success: {
@@ -336,7 +336,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		w.show(e.target);
 	},
 	bindEvent: function (g,e) {
-		var id = this.getSelectionModel().getSelected().data.key;
+		let id = this.getSelectionModel().getSelected().data.key;
 		id = id.substring(id.indexOf('_') + 1);
 		this.bindAll(this, e, {pluginid:id, priority:0});
 	},
@@ -344,7 +344,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		this.bindAll(this, e, {event:this.getSelectionModel().getSelected().data.event, priority:0});
 	},
 	bindAll: function (obj, e, data) {
-		var w = MODx.load({
+		let w = MODx.load({
 			xtype: 'admintools-bind-plugin-window',
 			listeners: {
 				success: {
@@ -364,7 +364,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		w.show(e.target);
 	},
 	disablePlugin: function (act, btn, e) {
-		var id = this.getSelectionModel().getSelected().data.key;
+		let id = this.getSelectionModel().getSelected().data.key;
 		id = id.substring(id.indexOf('_') + 1);
 		MODx.Ajax.request({
 			url: MODx.config.connectors_url,
@@ -385,7 +385,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 	},
 
 	enablePlugin: function (act, btn, e) {
-		var id = this.getSelectionModel().getSelected().data.key;
+		let id = this.getSelectionModel().getSelected().data.key;
 		id = id.substring(id.indexOf('_') + 1);
 		MODx.Ajax.request({
 			url: MODx.config.connectors_url,
@@ -405,7 +405,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		})
 	},
 	unbindPlugin: function (act, btn, e) {
-		var data = this.getSelectionModel().getSelected().data,
+		let data = this.getSelectionModel().getSelected().data,
 			id = data.key,
 			event = data.event;
 		id = id.substring(id.indexOf('_') + 1);
@@ -429,7 +429,7 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		return true;
 	},
 	removePlugin: function (act, btn, e) {
-		var data = this.getSelectionModel().getSelected().data,
+		let data = this.getSelectionModel().getSelected().data,
 			id = data.key;
 		id = id.substring(id.indexOf('_') + 1);
 		MODx.msg.confirm({
@@ -452,13 +452,13 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		return true;
 	},
 	onClick: function (e) {
-		var elem = e.getTarget();
+		let elem = e.getTarget();
 		if (elem.nodeName == 'BUTTON') {
-			var row = this.getSelectionModel().getSelected();
+			let row = this.getSelectionModel().getSelected();
 			if (typeof(row) != 'undefined') {
-				var action = elem.getAttribute('action');
+				let action = elem.getAttribute('action');
 				if (action == 'showMenu') {
-					var ri = this.getStore().find('key', row.data.key);
+					let ri = this.getStore().find('key', row.data.key);
 					return this._showMenu(this, ri, e);
 				}
 				else if (typeof this[action] === 'function') {
@@ -470,9 +470,9 @@ Ext.extend(AdminTools.grid.Plugins, MODx.grid.Grid, {
 		return this.processEvent('click', e);
 	},
 	_getSelectedIds: function () {
-		var ids = [];
-		var selected = this.getSelectionModel().getSelections();
-		for (var i in selected) {
+		let ids = [];
+		let selected = this.getSelectionModel().getSelections();
+		for (let i in selected) {
 			if (!selected.hasOwnProperty(i)) {
 				continue;
 			}
@@ -517,10 +517,10 @@ Ext.reg('admintools-plugins-grid', AdminTools.grid.Plugins);
 Ext.onReady(function () {
 	function showEventPluginButton() {
 		if (typeof tree.nodeHash.n_type_plugin == 'undefined') return;
-		var elId = tree.nodeHash.n_type_plugin.ui.elNode.id + '_tools';
+		let elId = tree.nodeHash.n_type_plugin.ui.elNode.id + '_tools';
 		if (document.getElementById(elId)) {
 			AdminTools.treePluginNode = tree.nodeHash.n_type_plugin;
-			var btn = MODx.load({
+			let btn = MODx.load({
 				xtype: 'modx-button',
 				text: '',
 				tooltip: new Ext.ToolTip({
@@ -531,7 +531,7 @@ Ext.onReady(function () {
 				enableToggle: true,
 				handler: function (btn, e) {
 					e.stopEvent();
-					var w = MODx.load({
+					let w = MODx.load({
 						xtype: 'admintools-plugins-window',
 						listeners: {
 							hide: {
@@ -561,10 +561,10 @@ Ext.onReady(function () {
 			clearInterval(interval);
 		}
 	}
-	var tree = Ext.getCmp('modx-tree-element');
+	let tree = Ext.getCmp('modx-tree-element');
 	if (tree) {
 		if (tree.rendered) {
-			var interval = setInterval(showEventPluginButton, 500);
+			let interval = setInterval(showEventPluginButton, 500);
 		} else {
 			tree.on('render', function () {
 				setTimeout(showEventPluginButton, 500);
@@ -641,7 +641,7 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 					addEventElement: function (event) {
 						event = event || Ext.getCmp('admintools-combo-events').getValue();
 						if (!event) return;
-						var span = Ext.DomHelper.createDom({tag:'span',id:'event-'+event,cls:'x-superboxselect-item',html:event}),
+						let span = Ext.DomHelper.createDom({tag:'span',id:'event-'+event,cls:'x-superboxselect-item',html:event}),
 							a = Ext.DomHelper.createDom({tag:'a',cls:'x-superboxselect-item-close',href:'#'});
 						a.addEventListener('click', function (e) {
 							this.parentNode.remove();
@@ -654,9 +654,9 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 					listeners: {
 						render: {
 							fn: function (c) {
-								var self = this;
+								let self = this;
 								c.getEl().addKeyListener(Ext.EventObject.ENTER, function () {
-									var event = c.getValue();
+									let event = c.getValue();
 									if (!event || Ext.getCmp('admintools-combo-events').isExpanded()) return;
 									Ext.getCmp('admintools-combo-events').addEventElement(event);
 								}, this);
@@ -699,12 +699,12 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 					tooltipType: 'title',
 					style: {marginTop:'10px'},
 					handler: function () {
-						var childNodes = document.getElementById('admintools-plugin-events').childNodes,
+						let childNodes = document.getElementById('admintools-plugin-events').childNodes,
 							count = childNodes.length;
-						var code = "<?php\n";
+						let code = "<?php\n";
 						if (count) {
 							code += "switch ($modx->event->name) {\n";
-							for (var i = 0; i < count; i++) {
+							for (let i = 0; i < count; i++) {
 								code += "\tcase '"+childNodes[i].textContent+"':\n\t\tbreak;\n";
 							}
 							code += "}";
@@ -736,8 +736,8 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 			key: Ext.EventObject.ENTER,
 			ctrl: true,
 			fn: function(keyCode, event) {
-				var elem = event.getTarget();
-				var component = Ext.getCmp(elem.id);
+				let elem = event.getTarget();
+				let component = Ext.getCmp(elem.id);
 				if (component instanceof Ext.form.TextArea) {
 					return component.append("\n");
 				} else {
@@ -749,11 +749,11 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 	});
 	AdminTools.window.QuickCreatePlugin.superclass.constructor.call(this,config);
 	this.on('beforesubmit', function () {
-		var childNodes = document.getElementById('admintools-plugin-events').childNodes,
+		let childNodes = document.getElementById('admintools-plugin-events').childNodes,
 			count = childNodes.length,
 			events = [];
 		if (count) {
-			for (var i = 0; i < count; i++) {
+			for (let i = 0; i < count; i++) {
 				events.push(childNodes[i].textContent);
 			}
 		}
@@ -762,7 +762,7 @@ AdminTools.window.QuickCreatePlugin = function(config) {
 };
 Ext.extend(AdminTools.window.QuickCreatePlugin, MODx.Window, {
 	addEventElement: function (event) {
-		var span = Ext.DomHelper.createDom({tag:'span',id:'event-'+event,cls:'x-superboxselect-item',html:event}),
+		let span = Ext.DomHelper.createDom({tag:'span',id:'event-'+event,cls:'x-superboxselect-item',html:event}),
 			a = Ext.DomHelper.createDom({tag:'a',cls:'x-superboxselect-item-close',href:'#'});
 		a.addEventListener('click', function (e) {
 			this.parentNode.remove();

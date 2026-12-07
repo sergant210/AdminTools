@@ -4,17 +4,17 @@ if (typeof MODx.tree.Element != 'undefined') {
 			if (node.attributes.pseudoroot) {
 				setTimeout((function (tree) {
 					return function () {
-						var elId = node.ui.elNode.id + '_tools';
-						var el = document.createElement('div');
+						let elId = node.ui.elNode.id + '_tools';
+						let el = document.createElement('div');
 						el.id = elId;
 						el.className = 'modx-tree-node-tool-ct';
 						node.ui.elNode.appendChild(el);
 
-						var inlineButtonsLang = tree.getInlineButtonsLang(node);
+						let inlineButtonsLang = tree.getInlineButtonsLang(node);
 
-						var type = node.id.substr(2).split('_');
+						let type = node.id.substr(2).split('_');
 						if (type[0] != 'category') {
-							var btn1 = MODx.load({
+							let btn1 = MODx.load({
 								xtype: 'modx-button',
 								text: '',
 								scope: this,
@@ -52,7 +52,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 								}
 							});
 						}
-						var btn2 = MODx.load({
+						let btn2 = MODx.load({
 							xtype: 'modx-button',
 							text: '',
 							scope: this,
@@ -76,7 +76,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 								}
 							}
 						});
-						var btn3 = MODx.load({
+						let btn3 = MODx.load({
 							xtype: 'modx-button',
 							text: '',
 							scope: this,
@@ -109,7 +109,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 			}
 		},
 		saveFavoritesState: function (node, state) {
-			var type = node.attributes.type;
+			let type = node.attributes.type;
 			Ext.Ajax.request({
 				url: adminToolsSettings.config.connector_url
 				, params: {
@@ -118,7 +118,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 					state: state
 				}
 				, success: function (r) {
-					var res = Ext.decode(r.responseText);
+					let res = Ext.decode(r.responseText);
 					adminToolsSettings.favoriteElements.states = res.object;
 					node.reload();
 				}
@@ -132,8 +132,8 @@ if (typeof MODx.tree.Element != 'undefined') {
 				this.addContextMenuItem(n.attributes.menu.items);
 				this.cm.show(n.getUI().getEl(), 't?');
 			} else {
-				var m = [];
-				var ui = n.getUI();
+				let m = [];
+				let ui = n.getUI();
 				switch (n.attributes.classKey) {
 					case 'root':
 						m = this._getRootMenu(n);
@@ -163,7 +163,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 			e.stopEvent();
 		},
 		toFavorites: function () {
-			var node = this.cm.activeNode,
+			let node = this.cm.activeNode,
 				parent = node.parentNode;
 			if (!parent.favChilds) parent.favChilds = 0;
 			parent.favChilds++;
@@ -176,7 +176,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 					id: node.attributes.pk
 				}
 				, success: function (r) {
-					var res = Ext.decode(r.responseText);
+					let res = Ext.decode(r.responseText);
 					adminToolsSettings.favoriteElements.elements = res.object;
 					node.ui.addClass('x-element-favorite');
 					if (adminToolsSettings.favoriteElements.icon) node.ui.iconNode.className = adminToolsSettings.favoriteElements.icon;
@@ -185,8 +185,8 @@ if (typeof MODx.tree.Element != 'undefined') {
 			});
 		},
 		fromFavorites: function () {
-			var node = this.cm.activeNode;
-			var type = node.attributes.type,
+			let node = this.cm.activeNode;
+			let type = node.attributes.type,
 				favoriteMode = adminToolsSettings.favoriteElements.states[type];
 
 			if (favoriteMode) {
@@ -200,7 +200,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 					id: node.attributes.pk
 				}
 				, success: function (r) {
-					var res = Ext.decode(r.responseText);
+					let res = Ext.decode(r.responseText);
 					adminToolsSettings.favoriteElements.elements = res.object;
 					node.getUI().removeClass('x-element-favorite');
 					//node.ui.iconNode.className = node.attributes.iconCls;
@@ -224,12 +224,12 @@ if (typeof MODx.tree.Element != 'undefined') {
 				}
 			});
 
-			var r = Ext.decode(resp.responseText);
+			let r = Ext.decode(resp.responseText);
 			if (r.message) {
-				var el = this.getTreeEl();
+				let el = this.getTreeEl();
 				el.addClass('modx-tree-load-msg');
 				el.update(r.message);
-				var w = 270;
+				let w = 270;
 				if (this.config.width > 150) {
 					w = this.config.width;
 				}
@@ -240,13 +240,13 @@ if (typeof MODx.tree.Element != 'undefined') {
 	});
 
 	Ext.onReady(function () {
-		var tree = Ext.getCmp('modx-tree-element');
+		let tree = Ext.getCmp('modx-tree-element');
 		tree.config.url = adminToolsSettings.config.connector_url;
 		tree.baseParams.action = 'mgr/element/getnodes';
 		tree.config.sortAction = 'mgr/element/sort';
 		tree.removeElement = function (itm, e) {
-			var id = this.cm.activeNode.id.substr(2);
-			var oar = id.split('_');
+			let id = this.cm.activeNode.id.substr(2);
+			let oar = id.split('_');
 
 			MODx.msg.confirm({
 				title: _('warning'),

@@ -13,7 +13,7 @@ AdminTools.grid.TemplResources = function (config) {
 		},
 		listeners: {
 			rowDblClick: function (grid, rowIndex, e) {
-				var row = grid.store.getAt(rowIndex);
+				let row = grid.store.getAt(rowIndex);
 			}
 		},
 		viewConfig: {
