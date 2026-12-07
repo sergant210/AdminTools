@@ -114,6 +114,18 @@ AdminTools 1.15.x currently targets MODX Revolution 2.x (MODX 3 is not supported
 
 Proposed strategy (pending owner approval in [#35](https://github.com/sergant210/AdminTools/issues/35)): **single codebase for MODX 2.8.x and MODX 3.x**, with one release publishing two transport packages (`modx2` and `modx3`) after compatibility work is completed. Details, versioning/naming rules, and rollback criteria are documented in [ADR 0001](docs/adr/0001-modx3-compat-strategy.md).
 
+### Supported / CI test matrix
+
+| MODX | PHP 8.1 | PHP 8.2 | PHP 8.3 | Status |
+| --- | --- | --- | --- | --- |
+| 2.8.8-pl | CI smoke | CI smoke | CI smoke | Supported target (2.x) |
+| 3.2.4-pl | CI smoke | CI smoke | CI smoke | Compatibility in progress (#34); smoke/install gate runs in CI |
+
+Notes:
+- CI builds the transport package on a MODX 2.8.8-pl builder (until #41 makes build scripts MODX 3-safe), verifies package manifest, then runs install/upgrade smoke on MODX 2 and MODX 3.
+- MODX 2.8.8-pl smoke cells are required release gates. MODX 3.2.4-pl cells run in CI as compatibility signal (currently non-blocking until MODX 3 migration milestones are completed; see #34/#41/#45).
+- Upgrade baseline (1.15.3-pl) is checked on MODX 2 cells; MODX 3 uses fresh install smoke until a MODX 3-compatible baseline exists.
+
 #### Remark
 All these features can be switched off by the corresponding system setting. Some features are disabled by default.
 

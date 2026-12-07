@@ -5,10 +5,12 @@ on:
     tags:
       - "v*"
 
-jobs:
-  build-release:
-    runs-on: ubuntu-latest
+permissions:
+  contents: write
 
+jobs:
+  build-package:
+    runs-on: ubuntu-latest
     services:
       mysql:
         image: mysql:8.0
@@ -29,67 +31,32 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.1"
+          php-version: "8.2"
           extensions: pdo_mysql, mysqli, gd, zip, json, xml, mbstring, curl
-          tools: composer
           coverage: none
 
-      - name: Download MODX 2.8.8-pl
+      - name: Download MODX builder (2.8.8-pl)
         run: |
           curl -fsSL -o modx.zip https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip
           unzip -q modx.zip
           mv modx-2.8.8-pl modx
           rm modx.zip
 
-      - name: Install MODX (CLI)
-        working-directory: modx
-        run: |
-          MODX_ROOT="${GITHUB_WORKSPACE}/modx"
-          cat > setup/config.xml <<XML
-          <modx>
-            <database_type>mysql</database_type>
-            <database_server>127.0.0.1</database_server>
-            <database>modx</database>
-            <database_user>root</database_user>
-            <database_password>root</database_password>
-            <database_connection_charset>utf8mb4</database_connection_charset>
-            <database_charset>utf8mb4</database_charset>
-            <database_collation>utf8mb4_unicode_ci</database_collation>
-            <table_prefix>modx_</table_prefix>
-            <https_port>443</https_port>
-            <http_host>localhost</http_host>
-            <inplace>0</inplace>
-            <unpacked>0</unpacked>
-            <language>en</language>
-            <cmsadmin>admin</cmsadmin>
-            <cmspassword>AdminAdmin1</cmspassword>
-            <cmsadminemail>admin@example.com</cmsadminemail>
-            <core_path>${MODX_ROOT}/core/</core_path>
-            <context_mgr_path>${MODX_ROOT}/manager/</context_mgr_path>
-            <context_mgr_url>/manager/</context_mgr_url>
-            <context_connectors_path>${MODX_ROOT}/connectors/</context_connectors_path>
-            <context_connectors_url>/connectors/</context_connectors_url>
-            <context_web_path>${MODX_ROOT}/</context_web_path>
-            <context_web_url>/</context_web_url>
-            <remove_setup_directory>0</remove_setup_directory>
-          </modx>
-          XML
-          sed -i 's/^[[:space:]]*//' setup/config.xml
-          php setup/index.php --installmode=new --config="${MODX_ROOT}/setup/config.xml"
-          test -f core/config/config.inc.php
+      - name: Install MODX builder (CLI)
+        run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1 modx_
 
       - name: Disable local auto-install for release build
-        run: sed -i 's/define('\''PKG_AUTO_INSTALL'\'', true);/define('\''PKG_AUTO_INSTALL'\'', false);/' _build/build.config.php
+        run: sed -i "s/define('PKG_AUTO_INSTALL', true);/define('PKG_AUTO_INSTALL', false);/" _build/build.config.php
 
       - name: Build transport package
         env:
           MODX_BASE_PATH: ${{ github.workspace }}/modx/
         run: php _build/build.transport.php
 
-      - name: Collect transport package
+      - name: Collect and verify transport package
         run: |
           mkdir -p _packages
-          find . -name 'admintools-*.transport.zip' -not -path './.git/*' -exec cp -t _packages {} +
+          find . -name 'admintools-*.transport.zip' -not -path './.git/*' -not -path './_packages/*' -exec cp -t _packages {} +
           ls -la _packages/
           test -n "$(ls _packages/admintools-*.transport.zip 2>/dev/null)"
           python3 - <<'PY'
@@ -113,6 +80,167 @@ jobs:
           print('package ready:', zpath)
           PY
 
+      - name: Prepare target-named artifacts
+        run: |
+          set -euo pipefail
+          PKG=$(ls _packages/admintools-*.transport.zip | grep -v -- '-modx[23]\.transport\.zip' | head -n 1)
+          BASE=$(basename "$PKG" .transport.zip)
+          # Until #41 enables MODX 3 builder, publish the same MODX2-built package under both target labels.
+          cp "$PKG" "_packages/${BASE}-modx2.transport.zip"
+          cp "$PKG" "_packages/${BASE}-modx3.transport.zip"
+          echo "NOTE: modx2/modx3 artifacts are identical MODX2-built packages pending #41"
+          python3 -c "import glob,sys,zipfile; needle=b'xPDO\\\\Transport\\\\xPDOObjectVehicle'
+          bad=0
+          for zpath in sorted(glob.glob('_packages/admintools-*-modx2.transport.zip')+glob.glob('_packages/admintools-*-modx3.transport.zip')):
+            with zipfile.ZipFile(zpath) as zf:
+              manifests=[n for n in zf.namelist() if n.endswith('manifest.php') or n.endswith('/manifest') or n=='manifest']
+              if not manifests:
+                print('ERROR: no manifest in', zpath, file=sys.stderr); bad=1; continue
+              for name in manifests:
+                data=zf.read(name)
+                if needle in data:
+                  print(f'ERROR: namespaced vehicle class in {name} ({zpath})', file=sys.stderr); bad=1
+                else:
+                  print(f'OK: {zpath} / {name} has no namespaced xPDOObjectVehicle')
+          sys.exit(bad)"
+          ls -la _packages/
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: admintools-package
+          path: _packages/admintools-*.transport.zip
+          if-no-files-found: error
+
+  smoke:
+    needs: build-package
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.modx.label == 'modx3' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.1", "8.2", "8.3"]
+        modx:
+          - version: "2.8.8-pl"
+            url: "https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip"
+            label: "modx2"
+          - version: "3.2.4-pl"
+            url: "https://modx.s3.amazonaws.com/releases/3.2.4/modx-3.2.4-pl.zip"
+            label: "modx3"
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: modx
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo_mysql, mysqli, gd, zip, json, xml, mbstring, curl
+          coverage: none
+
+      - name: Download MODX target
+        run: |
+          curl -fsSL -o modx.zip "${{ matrix.modx.url }}"
+          unzip -q modx.zip
+          mv "modx-${{ matrix.modx.version }}" modx
+          rm modx.zip
+
+      - name: Install MODX target (CLI)
+        run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1:8080 modx_
+
+      - name: Download built package
+        uses: actions/download-artifact@v4
+        with:
+          name: admintools-package
+          path: _packages
+
+      - name: Download previous AdminTools package (upgrade baseline)
+        if: ${{ matrix.modx.label == 'modx2' }}
+        run: |
+          curl -fsSL -o _packages/admintools-1.15.3-pl.transport.zip \
+            "https://github.com/sergant210/AdminTools/releases/download/v1.15.3-pl/admintools-1.15.3-pl.transport.zip"
+          ls -la _packages/
+
+      - name: Run PHP built-in server
+        working-directory: modx
+        run: |
+          php -S 127.0.0.1:8080 >/tmp/modx-php-server.log 2>&1 & echo $! > /tmp/modx-php-server.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then
+              echo "PHP server ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "PHP server did not start" >&2
+          cat /tmp/modx-php-server.log >&2 || true
+          exit 1
+
+      - name: Smoke test
+        env:
+          MODX_URL: http://127.0.0.1:8080
+          MODX_BASE_PATH: ${{ github.workspace }}/modx/
+        run: |
+          PACKAGE=$(ls _packages/admintools-*-${{ matrix.modx.label }}.transport.zip 2>/dev/null | head -n 1 || true)
+          if [ -z "$PACKAGE" ]; then
+            PACKAGE=$(ls _packages/admintools-*.transport.zip | grep -v '1.15.3-pl' | grep -v -- '-modx[23]\.transport\.zip' | head -n 1)
+          fi
+          UPGRADE_ARG=""
+          if [ -f _packages/admintools-1.15.3-pl.transport.zip ]; then
+            UPGRADE_ARG="--upgrade-from=_packages/admintools-1.15.3-pl.transport.zip"
+          fi
+          php tests/smoke/run.php \
+            --modx="${MODX_BASE_PATH}" \
+            --url="${MODX_URL}" \
+            --package="${PACKAGE}" \
+            ${UPGRADE_ARG} \
+            --user=admin --password=AdminAdmin1 | tee /tmp/smoke.log
+
+      - name: Stop PHP server
+        if: always()
+        run: |
+          if [ -f /tmp/modx-php-server.pid ]; then
+            kill "$(cat /tmp/modx-php-server.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload MODX logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-smoke-logs-${{ matrix.modx.label }}-${{ matrix.modx.version }}-php${{ matrix.php-version }}
+          path: |
+            /tmp/smoke.log
+            /tmp/modx-php-server.log
+            modx/core/cache/logs/**
+            _packages/*.transport.zip
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build-package, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download built package
+        uses: actions/download-artifact@v4
+        with:
+          name: admintools-package
+          path: _packages
+
       - name: Prepare release notes
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -129,5 +257,7 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: _packages/*.transport.zip
+          files: |
+            _packages/admintools-*-modx2.transport.zip
+            _packages/admintools-*-modx3.transport.zip
           body_path: release-notes.md
