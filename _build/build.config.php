@@ -10,8 +10,9 @@ define('PKG_AUTO_INSTALL', false);
 define('PKG_NAMESPACE_PATH', '{core_path}components/' . PKG_NAME_LOWER . '/');
 
 /* define paths */
-if (isset($_SERVER['MODX_BASE_PATH'])) {
-	define('MODX_BASE_PATH', $_SERVER['MODX_BASE_PATH']);
+$modxBasePath = $_SERVER['MODX_BASE_PATH'] ?? getenv('MODX_BASE_PATH') ?: null;
+if (!empty($modxBasePath)) {
+	define('MODX_BASE_PATH', rtrim((string)$modxBasePath, '/') . '/');
 }
 elseif (file_exists(dirname(dirname(dirname(__FILE__))) . '/core')) {
 	define('MODX_BASE_PATH', dirname(dirname(dirname(__FILE__))) . '/');
