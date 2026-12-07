@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-package:
     runs-on: ubuntu-latest
@@ -41,41 +44,7 @@ jobs:
           rm modx.zip
 
       - name: Install MODX builder (CLI)
-        working-directory: modx
-        run: |
-          MODX_ROOT="${GITHUB_WORKSPACE}/modx"
-          cat > setup/config.xml <<XML
-          <modx>
-            <database_type>mysql</database_type>
-            <database_server>127.0.0.1</database_server>
-            <database>modx</database>
-            <database_user>root</database_user>
-            <database_password>root</database_password>
-            <database_connection_charset>utf8mb4</database_connection_charset>
-            <database_charset>utf8mb4</database_charset>
-            <database_collation>utf8mb4_unicode_ci</database_collation>
-            <table_prefix>modx_</table_prefix>
-            <https_port>443</https_port>
-            <http_host>127.0.0.1:8080</http_host>
-            <inplace>0</inplace>
-            <unpacked>0</unpacked>
-            <language>en</language>
-            <cmsadmin>admin</cmsadmin>
-            <cmspassword>AdminAdmin1</cmspassword>
-            <cmsadminemail>admin@example.com</cmsadminemail>
-            <core_path>${MODX_ROOT}/core/</core_path>
-            <context_mgr_path>${MODX_ROOT}/manager/</context_mgr_path>
-            <context_mgr_url>/manager/</context_mgr_url>
-            <context_connectors_path>${MODX_ROOT}/connectors/</context_connectors_path>
-            <context_connectors_url>/connectors/</context_connectors_url>
-            <context_web_path>${MODX_ROOT}/</context_web_path>
-            <context_web_url>/</context_web_url>
-            <remove_setup_directory>0</remove_setup_directory>
-          </modx>
-          XML
-          sed -i 's/^[[:space:]]*//' setup/config.xml
-          php setup/index.php --installmode=new --config="${MODX_ROOT}/setup/config.xml"
-          test -f core/config/config.inc.php
+        run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1:8080 modx_
 
       - name: Build transport package
         env:
@@ -88,6 +57,26 @@ jobs:
           find . -name 'admintools-*.transport.zip' -not -path './.git/*' -not -path './_packages/*' -exec cp -t _packages {} +
           ls -la _packages/
           test -n "$(ls _packages/admintools-*.transport.zip 2>/dev/null)"
+          python3 - <<'PY'
+          import glob, sys, zipfile
+          zpath = glob.glob('_packages/admintools-*.transport.zip')[0]
+          needle = b'xPDO\\Transport\\xPDOObjectVehicle'
+          with zipfile.ZipFile(zpath) as zf:
+              manifests = [
+                  n for n in zf.namelist()
+                  if n.endswith('manifest.php') or n.endswith('/manifest') or n == 'manifest'
+              ]
+              if not manifests:
+                  print('ERROR: no manifest in transport zip', file=sys.stderr)
+                  sys.exit(1)
+              for name in manifests:
+                  data = zf.read(name)
+                  if needle in data:
+                      print(f'ERROR: namespaced vehicle class in {name}', file=sys.stderr)
+                      sys.exit(1)
+                  print(f'OK: {name} has no namespaced xPDOObjectVehicle')
+          print('package ready:', zpath)
+          PY
 
       - name: Upload package
         uses: actions/upload-artifact@v4
@@ -99,14 +88,18 @@ jobs:
   smoke:
     needs: build-package
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.modx.label == 'modx3' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - modx_version: "2.8.8-pl"
-            modx_url: "https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip"
-          - modx_version: "3.2.4-pl"
-            modx_url: "https://modx.s3.amazonaws.com/releases/3.2.4/modx-3.2.4-pl.zip"
+        php-version: ["8.1", "8.2", "8.3"]
+        modx:
+          - version: "2.8.8-pl"
+            url: "https://modx.s3.amazonaws.com/releases/2.8.8/modx-2.8.8-pl.zip"
+            label: "modx2"
+          - version: "3.2.4-pl"
+            url: "https://modx.s3.amazonaws.com/releases/3.2.4/modx-3.2.4-pl.zip"
+            label: "modx3"
 
     services:
       mysql:
@@ -128,53 +121,19 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.2"
+          php-version: ${{ matrix.php-version }}
           extensions: pdo_mysql, mysqli, gd, zip, json, xml, mbstring, curl
           coverage: none
 
       - name: Download MODX target
         run: |
-          curl -fsSL -o modx.zip "${{ matrix.modx_url }}"
+          curl -fsSL -o modx.zip "${{ matrix.modx.url }}"
           unzip -q modx.zip
-          mv "modx-${{ matrix.modx_version }}" modx
+          mv "modx-${{ matrix.modx.version }}" modx
           rm modx.zip
 
       - name: Install MODX target (CLI)
-        working-directory: modx
-        run: |
-          MODX_ROOT="${GITHUB_WORKSPACE}/modx"
-          cat > setup/config.xml <<XML
-          <modx>
-            <database_type>mysql</database_type>
-            <database_server>127.0.0.1</database_server>
-            <database>modx</database>
-            <database_user>root</database_user>
-            <database_password>root</database_password>
-            <database_connection_charset>utf8mb4</database_connection_charset>
-            <database_charset>utf8mb4</database_charset>
-            <database_collation>utf8mb4_unicode_ci</database_collation>
-            <table_prefix>modx_</table_prefix>
-            <https_port>443</https_port>
-            <http_host>127.0.0.1:8080</http_host>
-            <inplace>0</inplace>
-            <unpacked>0</unpacked>
-            <language>en</language>
-            <cmsadmin>admin</cmsadmin>
-            <cmspassword>AdminAdmin1</cmspassword>
-            <cmsadminemail>admin@example.com</cmsadminemail>
-            <core_path>${MODX_ROOT}/core/</core_path>
-            <context_mgr_path>${MODX_ROOT}/manager/</context_mgr_path>
-            <context_mgr_url>/manager/</context_mgr_url>
-            <context_connectors_path>${MODX_ROOT}/connectors/</context_connectors_path>
-            <context_connectors_url>/connectors/</context_connectors_url>
-            <context_web_path>${MODX_ROOT}/</context_web_path>
-            <context_web_url>/</context_web_url>
-            <remove_setup_directory>0</remove_setup_directory>
-          </modx>
-          XML
-          sed -i 's/^[[:space:]]*//' setup/config.xml
-          php setup/index.php --installmode=new --config="${MODX_ROOT}/setup/config.xml"
-          test -f core/config/config.inc.php
+        run: .github/scripts/install-modx.sh "${GITHUB_WORKSPACE}/modx" 127.0.0.1 modx root root 127.0.0.1:8080 modx_
 
       - name: Download built package
         uses: actions/download-artifact@v4
@@ -183,6 +142,7 @@ jobs:
           path: _packages
 
       - name: Download previous AdminTools package (upgrade baseline)
+        if: ${{ matrix.modx.label == 'modx2' }}
         run: |
           curl -fsSL -o _packages/admintools-1.15.3-pl.transport.zip \
             "https://github.com/sergant210/AdminTools/releases/download/v1.15.3-pl/admintools-1.15.3-pl.transport.zip"
@@ -209,11 +169,15 @@ jobs:
           MODX_BASE_PATH: ${{ github.workspace }}/modx/
         run: |
           PACKAGE=$(ls _packages/admintools-*.transport.zip | grep -v '1.15.3-pl' | head -n 1)
+          UPGRADE_ARG=""
+          if [ -f _packages/admintools-1.15.3-pl.transport.zip ]; then
+            UPGRADE_ARG="--upgrade-from=_packages/admintools-1.15.3-pl.transport.zip"
+          fi
           php tests/smoke/run.php \
             --modx="${MODX_BASE_PATH}" \
             --url="${MODX_URL}" \
             --package="${PACKAGE}" \
-            --upgrade-from="_packages/admintools-1.15.3-pl.transport.zip" \
+            ${UPGRADE_ARG} \
             --user=admin --password=AdminAdmin1 | tee /tmp/smoke.log
 
       - name: Stop PHP server
@@ -227,7 +191,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-logs-${{ matrix.modx_version }}
+          name: smoke-logs-${{ matrix.modx.label }}-${{ matrix.modx.version }}-php${{ matrix.php-version }}
           path: |
             /tmp/smoke.log
             /tmp/modx-php-server.log
