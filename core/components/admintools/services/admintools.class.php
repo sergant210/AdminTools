@@ -339,7 +339,10 @@ class AdminTools
         if ($url === '') {
             return false;
         }
-        if (strpos($url, '..') !== false) {
+        // Decode entities before traversal check to catch %2e%2e etc.
+        $decoded = rawurldecode($url);
+        $normalized = str_replace('\\', '/', $decoded);
+        if (strpos($normalized, '..') !== false) {
             return false;
         }
         $scheme = '';
