@@ -504,9 +504,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         if ($this->checkPermission) {
             $categories = $this->modx->getCollection(admintools_class('modCategory'),$c);
         } else {
-            $c->prepare();
-            $c->stmt->execute();
-            $categories = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'), $c);
         }
         /** @var modCategory $category */
         foreach ($categories as $category) {
@@ -515,7 +513,10 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 $idNote = $this->modx->hasPermission('tree_show_element_ids') ? ' (' . $category->get('id') . ')' : '';
                 $category = $category->toArray();
             } else {
-                $idNote = ' (' . $category['id'] . ')';
+                $idNote = ' (' . $category->get('id') . ')';
+                if (is_object($category) && method_exists($category, 'toArray')) {
+                    $category = $category->toArray();
+                }
             }
 
             $nodes[] = [
@@ -564,9 +565,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         if ($this->checkPermission) {
             $categories = $this->modx->getCollection(admintools_class('modCategory'),$c);
         } else {
-            $c->prepare();
-            $c->stmt->execute();
-            $categories = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'), $c);
         }
 
         /* set permissions as css classes */
@@ -601,7 +600,10 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 if ($category->get('elementCount') <= 0 && $category->get('childrenCount') <= 0) continue;
                 $category = $category->toArray();
             } else {
-                if ($category['elementCount'] <= 0 && $category['childrenCount'] <= 0) continue;
+                if (is_object($category) && method_exists($category, 'toArray')) {
+                    $category = $category->toArray();
+                }
+                if (empty($category['elementCount']) && empty($category['childrenCount'])) continue;
             }
             /* check subcategories recursively */
             if ($category['childrenCount'] > 0 && $category['elementCount'] < 1) {
@@ -643,10 +645,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewCategory = $this->modx->hasPermission('new_category');
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
-            $c->prepare();
-            $c->stmt->execute();
-            $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             $canNewCategory = true;
             $canEditElement = true;
             $canDeleteElement = true;
@@ -662,18 +661,9 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 /* handle templatename case */
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             } else {
-                $name = $elementClassKey === 'modTemplate' ? $element['templatename'] : $element['name'];
+                $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             }
             // Fix missing icon field in some elements (like modTemplateVar, modChunk)
-            if (is_array($element)) {
-                if (!isset($element['icon'])) {
-                    $element['icon'] = '';
-                }
-            } else {
-                if (!isset($element->icon)) {
-                    $element->icon = '';
-                }
-            }
             $class = [];
             if ($canNewElement) $class[] = 'pnew';
             if ($this->checkPermission) {
@@ -683,13 +673,17 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $class[] = 'pedit';
                 $class[] = 'pdelete';
+                if (is_object($element) && method_exists($element, 'toArray')) {
+                    $element = $element->toArray();
+                }
             }
+            $element = $this->ensureElementIcon($element);
             if ($canNewCategory) $class[] = 'pnewcat';
-            if ($element['locked']) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
+            if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
-            if ($element['static'] ) {
+            if (!empty($element['static']) ) {
                 $class[] = 'static';
             }
             $active = false;
@@ -759,10 +753,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewCategory = $this->modx->hasPermission('new_category');
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
-            $c->prepare();
-            $c->stmt->execute();
-            $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             $canNewElement = true;
             $canEditElement = true;
             $canDeleteElement = true;
@@ -778,7 +769,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 }
                 $name = $elementIdentifier === 'template' ? $element->get('templatename') : $element->get('name');
             } else {
-                $name = $elementIdentifier === 'template' ? $element['templatename'] : $element['name'];
+                $name = $elementIdentifier === 'template' ? $element->get('templatename') : $element->get('name');
             }
             $class = [];
             if ($canNewElement) $class[] = 'pnew';
@@ -789,10 +780,13 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $class[] = 'pedit';
                 $class[] = 'pdelete';
+                if (is_object($element) && method_exists($element, 'toArray')) {
+                    $element = $element->toArray();
+                }
             }
             if ($canNewCategory) $class[] = 'pnewcat';
-            if ($element['locked']) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && $element['disabled']) {
+            if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
             $element = $this->ensureElementIcon($element);
@@ -802,7 +796,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $icon = $element['icon']
                     ? 'icon ' . $element['icon']
-                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
+                    : (!empty($element['static']) ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
             }
 
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
@@ -819,7 +813,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 'type' => $elementIdentifier,
                 'elementType' => $elementType,
                 'classKey' => $elementClassKey,
-                'active' => !$element['disabled'],
+                'active' => empty($element['disabled']),
                 'qtip' => strip_tags($element['description'])
             ];
         }
@@ -850,9 +844,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
         if ($this->checkPermission) {
             $categories = $this->modx->getCollection(admintools_class('modCategory'), $c);
         } else {
-            $c->prepare();
-            $c->stmt->execute();
-            $categories = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $categories = $this->modx->getCollection(admintools_class('modCategory'), $c);
         }
 
         /* set permissions as css classes */
@@ -929,10 +921,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewElement = $this->modx->hasPermission('new_' . $map[1]);
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
-            $c->prepare();
-            $c->stmt->execute();
-            $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             $canNewCategory = true;
             $canEditElement = true;
             $canDeleteElement = true;
@@ -946,10 +935,8 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 if (!$element->checkPolicy('list')) continue;
                 /* handle templatename case */
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
-                $element = $this->ensureElementIcon($element);
             } else {
-                $name = $elementClassKey === 'modTemplate' ? $element['templatename'] : $element['name'];
-                $element = $this->ensureElementIcon($element);
+                $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             }
             // Fix missing icon field into some elements (like modTemplateVar, modChunk)
             $class = [];
@@ -961,13 +948,17 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $class[] = 'pedit';
                 $class[] = 'pdelete';
+                if (is_object($element) && method_exists($element, 'toArray')) {
+                    $element = $element->toArray();
+                }
             }
+            $element = $this->ensureElementIcon($element);
             if ($canNewCategory) $class[] = 'pnewcat';
-            if ($element['locked']) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
+            if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
-            if ($element['static'] ) {
+            if (!empty($element['static']) ) {
                 $class[] = 'static';
             }
 
