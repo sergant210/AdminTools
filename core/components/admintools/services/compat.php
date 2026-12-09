@@ -170,3 +170,34 @@ if (!function_exists('admintools_processor_access')) {
         return $service->checkProcessorAccess($processor, $feature, $permissions);
     }
 }
+
+
+if (!function_exists('admintools_mail_service_class')) {
+    /**
+     * Resolve the mail service class name for MODX 2/3.
+     *
+     * @return string
+     */
+    function admintools_mail_service_class()
+    {
+        if (class_exists('MODX\\Revolution\\Mail\\modPHPMailer')) {
+            return 'MODX\\Revolution\\Mail\\modPHPMailer';
+        }
+        return 'mail.modPHPMailer';
+    }
+}
+
+if (!function_exists('admintools_modmail_class')) {
+    /**
+     * Resolve the modMail constants holder for MODX 2/3.
+     *
+     * @return string
+     */
+    function admintools_modmail_class()
+    {
+        if (class_exists('MODX\\Revolution\\Mail\\modMail')) {
+            return 'MODX\\Revolution\\Mail\\modMail';
+        }
+        return 'modMail';
+    }
+}
