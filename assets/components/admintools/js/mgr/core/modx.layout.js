@@ -1,4 +1,4 @@
-let CurrentLayout = Ext.ComponentMgr.types['modx-layout'];
+let CurrentLayout = (Ext.ComponentMgr && Ext.ComponentMgr.types) ? Ext.ComponentMgr.types['modx-layout'] : null;
 
 MODx.Layout.AdminTools = function(config,getStore) {
 	config = config || {};
@@ -7,6 +7,7 @@ MODx.Layout.AdminTools = function(config,getStore) {
 
 	return this;
 };
+if (CurrentLayout) {
 Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 
 	getWest: function(config) {
@@ -88,3 +89,4 @@ Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 	}
 });
 Ext.reg('modx-layout',MODx.Layout.AdminTools);
+}
