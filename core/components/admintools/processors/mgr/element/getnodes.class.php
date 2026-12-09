@@ -115,10 +115,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             $canNewElement = $this->modx->hasPermission('new_' . $type);
             $showElementIds = $this->modx->hasPermission('tree_show_element_ids');
         } else {
-            $c->select($this->modx->getSelectColumns(admintools_class($elementClassKey), $elementClassKey));
-            $c->prepare();
-            $c->stmt->execute();
-            $elements = $c->stmt->fetchAll(PDO::FETCH_ASSOC);
+            $elements = $this->modx->getCollection(admintools_class($elementClassKey), $c);
             $canNewCategory = true;
             $canEditElement = true;
             $canDeleteElement = true;
@@ -137,7 +134,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 /* handle templatename case */
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             } else {
-                $name = $elementClassKey === 'modTemplate' ? $element['templatename'] : $element['name'];
+                $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             }
             $class = [];
             if ($canNewElement) $class[] = 'pnew';
@@ -152,16 +149,19 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $class[] = 'pedit';
                 $class[] = 'pdelete';
+                if (is_object($element) && method_exists($element, 'toArray')) {
+                    $element = $element->toArray();
+                }
             }
             if ($canNewCategory) $class[] = 'pnewcat';
-            if ($element['locked']) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
+            if (is_array($element) && isset($element['locked']) && $element['locked']) $class[] = 'element-node-locked';
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
             if ($this->getProperty('currentElement') && $this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $class[] = 'active-node';
             }
-            if ($element['static'] ) {
+            if (!empty($element['static']) ) {
                 $class[] = 'static';
             }
 
