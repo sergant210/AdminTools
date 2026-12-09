@@ -123,6 +123,16 @@ $tmp = array(
         'value' => '',
         'area' => 'admintools_security',
     ),
+    'messages' => array(
+		'xtype' => 'combo-boolean',
+		'value' => true,
+		'area' => 'admintools_main',
+	),
+    'rememberme' => array(
+		'xtype' => 'combo-boolean',
+		'value' => false,
+		'area' => 'admintools_authorization',
+	),
 );
 
 $settingClass = (isset($modxMajor) && (int)$modxMajor === 3)

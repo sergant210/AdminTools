@@ -284,7 +284,7 @@ class AdminTools
             'admintools_lock_timeout' => 0,
             'admintools_unlock_code' => '',
             'admintools_messages' => true,
-            'admintools_rememberme' => 0,
+            'admintools_rememberme' => false,
         );
     }
 

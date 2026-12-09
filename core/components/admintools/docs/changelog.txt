@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed admin login form double submit and unsafe query-string building in email auth form [#62].
 - Enforced AdminTools feature flags and permissions server-side in processors (disabled features no longer expose their processors), unified setting defaults, and limited skipping element policy checks to sudo users [#61].
 - Fixed email authorization on MODX 3: mail service is now resolved compatibly (MODX\Revolution\Mail\modPHPMailer) instead of the removed legacy 'mail.modPHPMailer' [#97].
+- Added missing system settings admintools_messages and admintools_rememberme to the transport package (settings drift) [#93].
 - Migrated getFavoriteElements sudo branch from raw PDO to xPDO getCollection; guarded icon/static/disabled accesses [#104].
 - Migrated all remaining getnodes sudo branches (categories, elements) from raw PDO to xPDO getCollection; normalized ensureElementIcon placement [#104].
 - Validated custom CSS/JS asset URLs (reject dangerous schemes and path traversal) before injection into the manager [#60].
