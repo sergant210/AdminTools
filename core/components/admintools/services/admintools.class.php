@@ -345,6 +345,10 @@ class AdminTools
         if (strpos($normalized, '..') !== false) {
             return false;
         }
+        // Prevent breaking out of HTML attributes in raw MODX output.
+        if (strpbrk($url, '"\'<>') !== false) {
+            return false;
+        }
         $scheme = '';
         if (preg_match('#^([a-z][a-z0-9+.-]*):#i', $url, $m)) {
             $scheme = strtolower($m[1]);
