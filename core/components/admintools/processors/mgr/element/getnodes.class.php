@@ -155,13 +155,13 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             }
             if ($canNewCategory) $class[] = 'pnewcat';
             if (is_array($element) && isset($element['locked']) && $element['locked']) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
             if ($this->getProperty('currentElement') && $this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $class[] = 'active-node';
             }
-            if ($element['static'] ) {
+            if (!empty($element['static']) ) {
                 $class[] = 'static';
             }
 
