@@ -325,9 +325,6 @@ class AdminTools
     }
 
     /**
-     * @return bool
-     */
-    /**
      * Validate a URL/path for custom CSS/JS injection.
      *
      * Only relative paths and http(s) URLs are allowed; dangerous schemes
