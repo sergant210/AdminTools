@@ -158,7 +158,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
                 $class[] = 'element-node-disabled';
             }
-            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
+            if ($this->getProperty('currentElement') && $this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $class[] = 'active-node';
             }
             if ($element['static'] ) {
@@ -169,9 +169,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $active = true;
             }
-            if (!isset($element['icon'])) {
-                $element['icon'] = '';
-            }
+            $element = $this->ensureElementIcon($element);
             $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
             if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$type . 's']) && $favIcon) {
                 $icon = $favIcon;
@@ -208,6 +206,26 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
      * @param $elementIdentifier string Element Type
      * @return string
      */
+    /**
+     * Ensure an element has an icon value (MODX elements like modTemplateVar/modChunk may lack it).
+     *
+     * @param mixed $element
+     * @return mixed
+     */
+    protected function ensureElementIcon($element)
+    {
+        if (is_array($element)) {
+            if (!isset($element['icon'])) {
+                $element['icon'] = '';
+            }
+        } elseif (is_object($element)) {
+            if (!isset($element->icon)) {
+                $element->icon = '';
+            }
+        }
+        return $element;
+    }
+
     public function getNodeIcon($elementIdentifier){
         $defaults = [
             'template' => 'icon icon-columns',
@@ -675,7 +693,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 $class[] = 'static';
             }
             $active = false;
-            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[0]]) {
+            if ($this->getProperty('currentElement') && $this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[0]]) {
                 $active = true;
             }
             $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
@@ -777,9 +795,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             if ($elementClassKey === 'modPlugin' && $element['disabled']) {
                 $class[] = 'element-node-disabled';
             }
-            if (!isset($element['icon'])) {
-                $element['icon'] = '';
-            }
+            $element = $this->ensureElementIcon($element);
             $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
             if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$elementIdentifier . 's']) && $favIcon) {
                 $icon = $favIcon;
@@ -930,10 +946,10 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 if (!$element->checkPolicy('list')) continue;
                 /* handle templatename case */
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
-                if (!isset($element->icon)) $element->icon = '';
+                $element = $this->ensureElementIcon($element);
             } else {
                 $name = $elementClassKey === 'modTemplate' ? $element['templatename'] : $element['name'];
-                if (!isset($element['icon'])) $element['icon'] = '';
+                $element = $this->ensureElementIcon($element);
             }
             // Fix missing icon field into some elements (like modTemplateVar, modChunk)
             $class = [];
@@ -955,7 +971,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 $class[] = 'static';
             }
 
-            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[1]]) {
+            if ($this->getProperty('currentElement') && $this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[1]]) {
                 $class[] = 'active-node';
             }
 
