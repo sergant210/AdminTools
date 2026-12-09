@@ -13,8 +13,9 @@ if (typeof MODx.tree.Element != 'undefined') {
 						let inlineButtonsLang = tree.getInlineButtonsLang(node);
 
 						let type = node.id.substr(2).split('_');
+						let btn1;
 						if (type[0] != 'category') {
-							let btn1 = MODx.load({
+							btn1 = MODx.load({
 								xtype: 'modx-button',
 								text: '',
 								scope: this,
@@ -51,6 +52,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 									}
 								}
 							});
+						window.BTNS.push(btn1);
 						}
 						let btn2 = MODx.load({
 							xtype: 'modx-button',
@@ -100,7 +102,7 @@ if (typeof MODx.tree.Element != 'undefined') {
 								}
 							}
 						});
-						window.BTNS.push(btn1, btn2, btn3);
+						window.BTNS.push(btn2, btn3);
 
 					}
 				}(this)), 200);
