@@ -243,10 +243,16 @@ if (typeof MODx.tree.Element != 'undefined') {
 
 	Ext.onReady(function () {
 		let tree = Ext.getCmp('modx-tree-element');
+		if (!tree || !tree.config || !tree.baseParams) {
+			return;
+		}
 		tree.config.url = adminToolsSettings.config.connector_url;
 		tree.baseParams.action = 'mgr/element/getnodes';
 		tree.config.sortAction = 'mgr/element/sort';
 		tree.removeElement = function (itm, e) {
+			if (!this.cm || !this.cm.activeNode || !this.cm.activeNode.id) {
+				return false;
+			}
 			let id = this.cm.activeNode.id.substr(2);
 			let oar = id.split('_');
 
@@ -264,7 +270,9 @@ if (typeof MODx.tree.Element != 'undefined') {
 				listeners: {
 					'success': {
 						fn: function () {
-							tree.cm.activeNode.remove();
+							if (tree && tree.cm && tree.cm.activeNode) {
+								tree.cm.activeNode.remove();
+							}
 							tree.fromFavorites();
 							/* if editing the element being removed */
 							if (MODx.request.a == 'element/' + oar[0] + '/update' && MODx.request.id == oar[2]) {
