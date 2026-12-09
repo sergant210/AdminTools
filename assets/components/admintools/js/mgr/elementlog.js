@@ -284,8 +284,14 @@ Ext.reg('admintools-led-elements-grid', AdminTools.grid.lastEditedElements);
 /** ******************************** **/
 
 Ext.onReady(function () {
-	let tree = Ext.getCmp('modx-tree-element'),
-		tbar = tree.topToolbar;
+	let tree = Ext.getCmp('modx-tree-element');
+	if (!tree || !tree.topToolbar) {
+		return;
+	}
+	let tbar = tree.topToolbar;
+	if (!tbar || typeof tbar.addButton !== 'function') {
+		return;
+	}
 	tree.showLastEditedElements = function(){
 		let w = MODx.load({
 			xtype: 'admintools-led-window',
