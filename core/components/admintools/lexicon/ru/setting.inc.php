@@ -54,3 +54,7 @@ $_lang['setting_admintools_unlock_code'] = 'Код разблокировки';
 $_lang['setting_admintools_unlock_code_desc'] = "Код быстрой разблокировки админ панели. Оставьте пустым, чтобы разблокировать по паролю.";
 $_lang['setting_admintools_show_lockmenu'] = 'Показывать меню брокировки';
 $_lang['setting_admintools_show_lockmenu_desc'] = "Показывать пункт меню брокировки в меню пользователя.";
+$_lang['setting_admintools_messages'] = 'Счётчик сообщений';
+$_lang['setting_admintools_messages_desc'] = 'Показывать счётчик непрочитанных сообщений в меню пользователя.';
+$_lang['setting_admintools_rememberme'] = 'Запоминать меня при входе';
+$_lang['setting_admintools_rememberme_desc'] = 'Запоминать пользователя при беспарольном (email) входе.';

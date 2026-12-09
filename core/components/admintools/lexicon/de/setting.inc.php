@@ -56,3 +56,7 @@ $_lang['setting_admintools_unlock_code'] = 'Unlock code';
 $_lang['setting_admintools_unlock_code_desc'] = "Quick unlock code. Leave it blank to unlock by password.";
 $_lang['setting_admintools_show_lockmenu'] = 'Show lock menu';
 $_lang['setting_admintools_show_lockmenu_desc'] = "Show lock menu item in the user menu.";
+$_lang['setting_admintools_messages'] = 'Nachrichtenzähler anzeigen';
+$_lang['setting_admintools_messages_desc'] = 'Zeigt den Zähler ungelesener Nachrichten im Benutzermenü.';
+$_lang['setting_admintools_rememberme'] = 'Angemeldet bleiben';
+$_lang['setting_admintools_rememberme_desc'] = 'Benutzer bei passwortloser (E-Mail) Anmeldung merken.';
