@@ -600,7 +600,10 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 if ($category->get('elementCount') <= 0 && $category->get('childrenCount') <= 0) continue;
                 $category = $category->toArray();
             } else {
-                if ($category['elementCount'] <= 0 && $category['childrenCount'] <= 0) continue;
+                if (is_object($category) && method_exists($category, 'toArray')) {
+                    $category = $category->toArray();
+                }
+                if (empty($category['elementCount']) && empty($category['childrenCount'])) continue;
             }
             /* check subcategories recursively */
             if ($category['childrenCount'] > 0 && $category['elementCount'] < 1) {
@@ -661,7 +664,6 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
             }
             // Fix missing icon field in some elements (like modTemplateVar, modChunk)
-            $element = $this->ensureElementIcon($element);
             $class = [];
             if ($canNewElement) $class[] = 'pnew';
             if ($this->checkPermission) {
@@ -675,6 +677,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                     $element = $element->toArray();
                 }
             }
+            $element = $this->ensureElementIcon($element);
             if ($canNewCategory) $class[] = 'pnewcat';
             if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
             if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
@@ -932,10 +935,8 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 if (!$element->checkPolicy('list')) continue;
                 /* handle templatename case */
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
-                $element = $this->ensureElementIcon($element);
             } else {
                 $name = $elementClassKey === 'modTemplate' ? $element->get('templatename') : $element->get('name');
-                $element = $this->ensureElementIcon($element);
             }
             // Fix missing icon field into some elements (like modTemplateVar, modChunk)
             $class = [];
@@ -951,6 +952,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                     $element = $element->toArray();
                 }
             }
+            $element = $this->ensureElementIcon($element);
             if ($canNewCategory) $class[] = 'pnewcat';
             if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
             if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
