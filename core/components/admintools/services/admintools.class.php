@@ -625,7 +625,7 @@ class AdminTools
         $mail->setHTML(true);
 
         $response = !$mail->send()
-            ? $mail->mailer->errorInfo
+            ? (is_object($mail->mailer ?? null) ? $mail->mailer->errorInfo : 'mail send failed')
             : true;
         $mail->reset();
 
