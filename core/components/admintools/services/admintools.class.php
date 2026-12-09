@@ -605,12 +605,8 @@ class AdminTools
     public function sendEmail($email, array $options = [])
     {
         /** @var modPHPMailer $mail */
-        $mailClass = class_exists('MODX\\Revolution\\Mail\\modPHPMailer')
-            ? 'MODX\\Revolution\\Mail\\modPHPMailer'
-            : 'mail.modPHPMailer';
-        $modMailClass = class_exists('MODX\\Revolution\\Mail\\modMail')
-            ? 'MODX\\Revolution\\Mail\\modMail'
-            : 'modMail';
+        $mailClass = admintools_mail_service_class();
+        $modMailClass = admintools_modmail_class();
 
         $mail = $this->modx->getService('mail', $mailClass);
         if (!is_object($mail) || !method_exists($mail, 'set')) {
