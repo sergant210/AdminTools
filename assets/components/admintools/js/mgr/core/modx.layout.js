@@ -11,7 +11,7 @@ Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 
 	getWest: function(config) {
 		let tabs = [];
-		if (MODx.perm.resource_tree) {
+		if (MODx.perm && MODx.perm.resource_tree) {
 			tabs.push({
 				title: _('resources')
 				,xtype: 'modx-tree-resource'
@@ -19,7 +19,7 @@ Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 			});
 			config.showTree = true;
 		}
-		if (MODx.perm.element_tree) {
+		if (MODx.perm && MODx.perm.element_tree) {
 			tabs.push({
 				title: _('elements')
 				,xtype: 'modx-tree-element'
@@ -27,7 +27,7 @@ Ext.extend(MODx.Layout.AdminTools, CurrentLayout, {
 			});
 			config.showTree = true;
 		}
-		if (MODx.perm.file_tree) {
+		if (MODx.perm && MODx.perm.file_tree) {
 			tabs.push({
 				title: _('files')
 				,xtype: 'modx-panel-filetree'
