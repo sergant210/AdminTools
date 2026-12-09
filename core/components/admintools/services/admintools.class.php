@@ -98,7 +98,7 @@ class AdminTools
                     if ($customCSS !== '') {
                         foreach (explode(',', $customCSS) as $cssFile) {
                             $cssFile = str_replace('{adminToolsCss}', $this->config['cssUrl'] . 'mgr/', trim($cssFile));
-                            if ($cssFile !== '') {
+                            if ($cssFile !== '' && $this->isSafeCustomAssetUrl($cssFile)) {
                                 $this->modx->controller->addCss($cssFile);
                             }
                         }
@@ -205,7 +205,7 @@ class AdminTools
                     if ($customJS !== '') {
                         foreach (explode(',', $customJS) as $jsFile) {
                             $jsFile = str_replace('{adminToolsJs}', $this->config['jsUrl'] . 'mgr/', trim($jsFile));
-                            if ($jsFile !== '') {
+                            if ($jsFile !== '' && $this->isSafeCustomAssetUrl($jsFile)) {
                                 $this->modx->controller->addLastJavascript($jsFile);
                             }
                         }
@@ -327,6 +327,34 @@ class AdminTools
     /**
      * @return bool
      */
+    /**
+     * Validate a URL/path for custom CSS/JS injection.
+     *
+     * Only relative paths and http(s) URLs are allowed; dangerous schemes
+     * (javascript:, data:, vbscript:) and path traversal are rejected.
+     *
+     * @param string $url
+     * @return bool
+     */
+    public function isSafeCustomAssetUrl($url)
+    {
+        $url = trim((string)$url);
+        if ($url === '') {
+            return false;
+        }
+        if (strpos($url, '..') !== false) {
+            return false;
+        }
+        $scheme = '';
+        if (preg_match('#^([a-z][a-z0-9+.-]*):#i', $url, $m)) {
+            $scheme = strtolower($m[1]);
+        }
+        if ($scheme !== '' && !in_array($scheme, array('http', 'https'), true)) {
+            return false;
+        }
+        return true;
+    }
+
     public function canUseManagerController()
     {
         return isset($this->modx->controller) && is_object($this->modx->controller)
