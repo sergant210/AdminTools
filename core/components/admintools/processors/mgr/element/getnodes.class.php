@@ -786,7 +786,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             }
             if ($canNewCategory) $class[] = 'pnewcat';
             if (is_array($element) && !empty($element['locked'])) $class[] = 'element-node-locked';
-            if ($elementClassKey === 'modPlugin' && $element['disabled']) {
+            if ($elementClassKey === 'modPlugin' && !empty($element['disabled'])) {
                 $class[] = 'element-node-disabled';
             }
             $element = $this->ensureElementIcon($element);
@@ -796,7 +796,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             } else {
                 $icon = $element['icon']
                     ? 'icon ' . $element['icon']
-                    : ($element['static'] ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
+                    : (!empty($element['static']) ? 'icon icon-file-code-o' : $this->getNodeIcon($elementIdentifier));
             }
 
             $idNote = $showElementIds ? ' (' . $element['id'] . ')' : '';
@@ -813,7 +813,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 'type' => $elementIdentifier,
                 'elementType' => $elementType,
                 'classKey' => $elementClassKey,
-                'active' => !$element['disabled'],
+                'active' => empty($element['disabled']),
                 'qtip' => strip_tags($element['description'])
             ];
         }
