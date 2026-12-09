@@ -158,7 +158,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             if ($elementClassKey === 'modPlugin' && @$element['disabled']) {
                 $class[] = 'element-node-disabled';
             }
-            if (!empty($scriptProperties['currentElement']) && $scriptProperties['currentElement'] == $element['id'] && $scriptProperties['currentAction'] == $this->actionMap[$type]) {
+            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $class[] = 'active-node';
             }
             if ($element['static'] ) {
@@ -166,8 +166,11 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             }
 
             $active = false;
-            if ($this->getProperty('currentElement') === $element['id'] && $this->getProperty('currentAction') === $this->actionMap[$type]) {
+            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$type]) {
                 $active = true;
+            }
+            if (!isset($element['icon'])) {
+                $element['icon'] = '';
             }
             $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
             if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$type . 's']) && $favIcon) {
@@ -774,6 +777,9 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
             if ($elementClassKey === 'modPlugin' && $element['disabled']) {
                 $class[] = 'element-node-disabled';
             }
+            if (!isset($element['icon'])) {
+                $element['icon'] = '';
+            }
             $favIcon = $this->modx->getOption('admintools_favorites_icon', null, '');
             if (in_array($element['id'], $_SESSION['admintools']['favoriteElements']['elements'][$elementIdentifier . 's']) && $favIcon) {
                 $icon = $favIcon;
@@ -949,7 +955,7 @@ class modElementGetNodesProcessor extends \AdminTools\Compat\modProcessor {
                 $class[] = 'static';
             }
 
-            if (!empty($scriptProperties['currentElement']) && $scriptProperties['currentElement'] == $element['id'] && $scriptProperties['currentAction'] == $this->actionMap[$map[1]]) {
+            if ($this->getProperty('currentElement') == $element['id'] && $this->getProperty('currentAction') == $this->actionMap[$map[1]]) {
                 $class[] = 'active-node';
             }
 
