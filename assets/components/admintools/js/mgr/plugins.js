@@ -515,6 +515,8 @@ Ext.reg('admintools-plugins-grid', AdminTools.grid.Plugins);
 
 
 Ext.onReady(function () {
+	let interval;
+	let tree = Ext.getCmp('modx-tree-element');
 	function showEventPluginButton() {
 		if (typeof tree.nodeHash.n_type_plugin == 'undefined') return;
 		let elId = tree.nodeHash.n_type_plugin.ui.elNode.id + '_tools';
@@ -558,13 +560,12 @@ Ext.onReady(function () {
 				}
 			});
 			btn.render(elId, 0);
-			clearInterval(interval);
+			if (interval) clearInterval(interval);
 		}
 	}
-	let tree = Ext.getCmp('modx-tree-element');
 	if (tree) {
 		if (tree.rendered) {
-			let interval = setInterval(showEventPluginButton, 500);
+			interval = setInterval(showEventPluginButton, 500);
 		} else {
 			tree.on('render', function () {
 				setTimeout(showEventPluginButton, 500);
