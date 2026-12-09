@@ -102,6 +102,9 @@ Ext.reg('admintools-templresources-grid', AdminTools.grid.TemplResources);
 /** ******************************** **/
 
 Ext.onReady(function () {
+	if (!Ext.getCmp('modx-template-tabs') || typeof MODx.addTab !== 'function') {
+		return;
+	}
 	MODx.addTab("modx-template-tabs",{
 		id: "admintools-resources-tab",
 		title: _('admintools_resources'),

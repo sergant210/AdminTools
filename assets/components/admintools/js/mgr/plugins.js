@@ -518,6 +518,7 @@ Ext.onReady(function () {
 	let interval;
 	let tree = Ext.getCmp('modx-tree-element');
 	function showEventPluginButton() {
+		if (!tree) return;
 		if (typeof tree.nodeHash.n_type_plugin == 'undefined') return;
 		let elId = tree.nodeHash.n_type_plugin.ui.elNode.id + '_tools';
 		if (document.getElementById(elId)) {

@@ -71,7 +71,7 @@ if ($AdminTools instanceof AdminTools) {
             if ($AdminTools->getSetting('admintools_template_resource_relationship', true)) {
                 $_html['tpl_res_relationship'] = '
             var tmpl = Ext.getCmp("modx-resource-template");
-            if (tmpl.getValue()) tmpl.label.update(_("resource_template") + "&nbsp;&nbsp;<a href=\"?a=element/template/update&id=" + tmpl.getValue() + "\"><i class=\"icon icon-external-link\"></i></a>");';
+            if (tmpl && typeof tmpl.getValue === "function" && tmpl.getValue() && tmpl.label && typeof tmpl.label.update === "function") tmpl.label.update(_("resource_template") + "&nbsp;&nbsp;<a href=\"?a=element/template/update&id=" + tmpl.getValue() + "\"><i class=\"icon icon-external-link\"></i></a>");';
             }
             if ($AdminTools->getSetting('admintools_clear_only_resource_cache', false) && ($modx->event->params['mode'] ?? '') !== 'new') {
                 $_html['create_resource_cache'] = '
@@ -86,8 +86,10 @@ if ($AdminTools instanceof AdminTools) {
             });
             if (Ext.getCmp("modx-page-settings-right-box-right")) {
                 Ext.getCmp("modx-page-settings-right-box-right").insert(2,cb);
-                Ext.getCmp("modx-page-settings-right-box-left").add(Ext.getCmp("modx-resource-uri-override"));
-                Ext.getCmp("modx-panel-resource").on("success", function(o){
+                var leftBox = Ext.getCmp("modx-page-settings-right-box-left");
+                if (leftBox) leftBox.add(Ext.getCmp("modx-resource-uri-override"));
+                var panel = Ext.getCmp("modx-panel-resource");
+                if (panel) panel.on("success", function(o){
                     if (o.result.object.createCache != 0) {
                         cb.setValue(true);
                     }
