@@ -605,13 +605,24 @@ class AdminTools
     public function sendEmail($email, array $options = [])
     {
         /** @var modPHPMailer $mail */
-        $mail = $this->modx->getService('mail', 'mail.modPHPMailer');
+        $mailClass = class_exists('MODX\\Revolution\\Mail\\modPHPMailer')
+            ? 'MODX\\Revolution\\Mail\\modPHPMailer'
+            : 'mail.modPHPMailer';
+        $modMailClass = class_exists('MODX\\Revolution\\Mail\\modMail')
+            ? 'MODX\\Revolution\\Mail\\modMail'
+            : 'modMail';
 
-        $mail->set(modMail::MAIL_SUBJECT, $this->modx->getOption('email_subject', $options, $this->modx->lexicon('admintools_authorization_email_subject')));
-        $mail->set(modMail::MAIL_BODY, $this->modx->getOption('email_body', $options, ''));
-        $mail->set(modMail::MAIL_SENDER, $this->modx->getOption('email_from', $options, $this->modx->getOption('emailsender'), true));
-        $mail->set(modMail::MAIL_FROM, $this->modx->getOption('email_from', $options, $this->modx->getOption('emailsender'), true));
-        $mail->set(modMail::MAIL_FROM_NAME, $this->modx->getOption('email_from_name', $options, $this->modx->getOption('site_name'), true));
+        $mail = $this->modx->getService('mail', $mailClass);
+        if (!is_object($mail) || !method_exists($mail, 'set')) {
+            $this->modx->log($this->modx::LOG_LEVEL_ERROR, '[AdminTools] Could not load mail service (' . $mailClass . ').');
+            return false;
+        }
+
+        $mail->set($modMailClass::MAIL_SUBJECT, $this->modx->getOption('email_subject', $options, $this->modx->lexicon('admintools_authorization_email_subject')));
+        $mail->set($modMailClass::MAIL_BODY, $this->modx->getOption('email_body', $options, ''));
+        $mail->set($modMailClass::MAIL_SENDER, $this->modx->getOption('email_from', $options, $this->modx->getOption('emailsender'), true));
+        $mail->set($modMailClass::MAIL_FROM, $this->modx->getOption('email_from', $options, $this->modx->getOption('emailsender'), true));
+        $mail->set($modMailClass::MAIL_FROM_NAME, $this->modx->getOption('email_from_name', $options, $this->modx->getOption('site_name'), true));
 
         $mail->address('to', $email);
         $mail->address('reply-to', $this->modx->getOption('email_from', $options, $this->modx->getOption('emailsender'), true));
